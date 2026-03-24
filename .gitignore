@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+.env
+*.log
+.gemini/
+.idea/
+.vscode/
+dist/
+build/
