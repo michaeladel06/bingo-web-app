@@ -66,6 +66,12 @@ const apiFetch = async (endpoint) => {
 }
 
 const TRACKERS = [
+    'wss://tracker.openwebtorrent.com',
+    'wss://tracker.btorrent.xyz',
+    'wss://tracker.fastcast.nz',
+    'wss://relay.webtorrent.info',
+    'wss://tracker.webtorrent.dev',
+    'wss://tracker.files.fm:7073/announce',
     'udp://tracker.opentrackr.org:1337/announce',
     'udp://open.tracker.cl:1337/announce',
     'udp://tracker.openbittorrent.com:6969/announce',
