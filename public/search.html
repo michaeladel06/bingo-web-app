@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results | CineStream</title>
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --red: #ff0000;
+            --red-hover: #e50000;
+            --bg-dark: #0f0f11;
+            --bg-card: #0a0b0d;
+            --border: rgba(255, 255, 255, 0.1);
+            --input-bg: #111;
+            --card-hover: #151618;
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Nav Header */
+        nav {
+            position: sticky;
+            top: 0;
+            background: var(--bg-dark);
+            backdrop-filter: blur(25px);
+            z-index: 1000;
+            padding: 15px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 0, 0, 0.15);
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #fff;
+            text-decoration: none;
+            letter-spacing: -1px;
+        }
+
+        .logo span {
+            color: var(--red);
+        }
+
+        /* Modern Red-Border Search Bar */
+        .search-container {
+            flex: 1;
+            max-width: 600px;
+            margin: 0 40px;
+            position: relative;
+        }
+
+        .search-bar {
+            width: 100%;
+            background: #000;
+            border: 1px solid #ff4d4d;
+            border-radius: 50px;
+            padding: 12px 28px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.1);
+        }
+
+        .search-bar:focus-within {
+            border-color: #ff0000;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.2);
+            background: #050505;
+        }
+
+        .search-bar svg {
+            color: #ff0000;
+            flex-shrink: 0;
+        }
+
+        .search-bar input {
+            background: none;
+            border: none;
+            color: #fff;
+            width: 100%;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        /* Results Container */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        .section-header {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title span {
+            color: var(--red);
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+
+        /* ===== FILTER BAR (FROM INDEX) ===== */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .dropdown-wrap {
+            position: relative;
+            z-index: 100;
+        }
+
+        .dropdown-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .dropdown-btn:hover {
+            border-color: rgba(255, 255, 255, 0.4);
+            background: var(--card-hover);
+        }
+
+        .dropdown-btn svg:first-child {
+            color: var(--red);
+        }
+
+        .dropdown-label {
+            color: var(--text-main);
+            font-size: 0.85rem;
+        }
+
+        .dropdown-content {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            display: none;
+            z-index: 2000;
+        }
+
+        .dropdown-content.open {
+            display: grid;
+        }
+
+        #genreDropdown {
+            width: 480px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        #sortDropdown {
+            width: 200px;
+            grid-template-columns: 1fr;
+            gap: 4px;
+        }
+
+        .dropdown-item {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: #111;
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .dropdown-item:hover {
+            background: var(--card-hover);
+            color: var(--text-main);
+        }
+
+        .dropdown-item.active {
+            background: rgba(255, 0, 0, 0.1);
+            border-color: var(--red);
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        /* Movie Grid */
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 24px;
+        }
+
+        .movie-card {
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--red);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .movie-card img {
+            width: 100%;
+            aspect-ratio: 2/3;
+            object-fit: cover;
+        }
+
+        .card-info {
+            padding: 15px;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-meta {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .rating-chip {
+            color: #ffcc00;
+            font-weight: 800;
+        }
+
+        /* Loader */
+        .loading-state {
+            text-align: center;
+            padding: 100px 0;
+            color: var(--text-dim);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 0, 0, 0.1);
+            border-top: 3px solid var(--red);
+            border-radius: 50%;
+            display: inline-block;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Suggestions */
+        .search-results-dropdown {
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 0;
+            right: 0;
+            background: #000;
+            border-radius: 20px;
+            border: 1px solid #ff4d4d;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: none;
+            padding: 15px 0;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .search-suggestion {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 24px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .search-suggestion:hover {
+            background: rgba(255, 0, 0, 0.1);
+        }
+
+        .suggestion-search-icon {
+            color: #ff4d4d;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .suggestion-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .suggestion-title {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #fff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .suggestion-meta {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-right: auto;
+            margin-left: 8px;
+        }
+
+        .suggestion-img {
+            width: 32px;
+            height: 44px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 0;
+            color: var(--text-dim);
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <a href="index.html" class="logo">Cine<span>Stream</span></a>
+        <div class="search-container">
+            <div class="search-bar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input id="searchInput" placeholder="Search everything..."
+                    onkeydown="if(event.key==='Enter') doSearch()" oninput="handleSearchInput()">
+            </div>
+            <div id="searchSuggestions" class="search-results-dropdown"></div>
+        </div>
+        <div style="width: 100px;"></div>
+    </nav>
+
+    <div class="main-container">
+        <div class="section-header">
+            <h1 class="section-title">Results for <span id="searchTerm">...</span></h1>
+        </div>
+
+        <div class="filter-bar">
+            <!-- Genre Dropdown -->
+            <div class="dropdown-wrap">
+                <button class="dropdown-btn" onclick="toggleDropdown('genreDropdown')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="21" x2="4" y2="14" />
+                        <line x1="4" y1="10" x2="4" y2="3" />
+                        <line x1="12" y1="21" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12" y2="3" />
+                        <line x1="20" y1="21" x2="20" y2="16" />
+                        <line x1="20" y1="12" x2="20" y2="3" />
+                        <line x1="2" y1="14" x2="6" y2="14" />
+                        <line x1="10" y1="8" x2="14" y2="8" />
+                        <line x1="18" y1="16" x2="22" y2="16" />
+                    </svg>
+                    <span class="dropdown-label" id="activeGenreLabel">All Categories</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </button>
+                <div class="dropdown-content" id="genreDropdown">
+                    <!-- Genres built via JS -->
+                </div>
+            </div>
+
+            <!-- Sort Dropdown -->
+            <div class="dropdown-wrap">
+                <button class="dropdown-btn" onclick="toggleDropdown('sortDropdown')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m3 16 4 4 4-4" />
+                        <path d="M7 20V4" />
+                        <path d="m21 8-4-4-4 4" />
+                        <path d="M17 4v16" />
+                    </svg>
+                    <span class="dropdown-label" id="activeSortLabel">Most Popular</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </button>
+                <div class="dropdown-content" id="sortDropdown">
+                    <div class="dropdown-item active" data-sort="download_count"
+                        onclick="selectSort('download_count', 'Most Popular')">Most Popular</div>
+                    <div class="dropdown-item" data-sort="rating" onclick="selectSort('rating', 'Top Rated')">Top Rated
+                    </div>
+                    <div class="dropdown-item" data-sort="year" onclick="selectSort('year', 'Latest Release')">Latest
+                        Release</div>
+                    <div class="dropdown-item" data-sort="title" onclick="selectSort('title', 'Alphabetical')">
+                        Alphabetical</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="movieGrid" class="movie-grid"></div>
+
+        <div id="loading" class="loading-state" style="display:none;">
+            <div class="spinner"></div>
+            <p>Scanning the vaults...</p>
+        </div>
+    </div>
+
+    <script>
+        const API = (window.location.protocol === 'file:' || window.location.origin === 'null')
+            ? 'http://localhost:3000'
+            : window.location.origin;
+
+        const TRACKERS = '&tr=udp://tracker.opentrackr.org:1337/announce';
+
+        const GENRES = ['Action', 'Adventure', 'Animation', 'Biography', 'Comedy', 'Crime',
+            'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror',
+            'Music', 'Mystery', 'Romance', 'Sci-Fi', 'Sport', 'Thriller', 'War', 'Western'];
+
+        let currentGenre = 'all';
+        let currentSort = 'download_count';
+        let initialQuery = new URLSearchParams(window.location.search).get('q') || '';
+
+        const safeFetch = async (endpoint) => {
+            try {
+                const res = await fetch(`${API}/${endpoint}`);
+                if (res.ok) return await res.json();
+                throw new Error();
+            } catch (err) {
+                const proxy = 'https://api.allorigins.win/raw?url=';
+                const yts = 'https://yts.mx/api/v2/list_movies.json?';
+                const p = new URLSearchParams(endpoint.split('?')[1]);
+                const q = p.get('q');
+                const g = p.get('genre');
+                const s = p.get('sort_by');
+                const order = (s === 'title') ? 'asc' : 'desc';
+
+                let params = new URLSearchParams({
+                    query_term: q,
+                    genre: g === 'all' ? '' : (g || ''),
+                    sort_by: s || 'download_count',
+                    order_by: order,
+                    limit: 40
+                });
+
+                const res = await fetch(proxy + encodeURIComponent(yts + params.toString()));
+                const json = await res.json();
+                if (!json.data || !json.data.movies) return [];
+                return json.data.movies.map(m => ({
+                    id: m.id,
+                    title: m.title,
+                    year: m.year,
+                    rating: m.rating,
+                    image: m.medium_cover_image,
+                    small_image: m.small_cover_image
+                }));
+            }
+        };
+
+        async function init() {
+            buildGenreChips();
+            if (!initialQuery) {
+                document.getElementById('movieGrid').innerHTML = '<div class="empty-state">What movie are you looking for today?</div>';
+                return;
+            }
+            document.getElementById('searchInput').value = initialQuery;
+            document.getElementById('searchTerm').textContent = `"${initialQuery}"`;
+            loadResults();
+        }
+
+        async function loadResults() {
+            const grid = document.getElementById('movieGrid');
+            const loader = document.getElementById('loading');
+            grid.innerHTML = '';
+            loader.style.display = 'block';
+
+            try {
+                const url = `search?q=${encodeURIComponent(initialQuery)}&genre=${currentGenre}&sort_by=${currentSort}`;
+                let data = await safeFetch(url);
+                
+                // --- FAIL-SAFE CLIENT-SIDE SORTING ---
+                if (data && data.length > 0) {
+                    data.sort((a, b) => {
+                        if (currentSort === 'rating') return b.rating - a.rating;
+                        if (currentSort === 'year') return b.year - a.year;
+                        if (currentSort === 'title') return a.title.localeCompare(b.title);
+                        // Default to download_count or just return original
+                        return 0;
+                    });
+                }
+                
+                renderGrid(data);
+            } catch (e) {
+                grid.innerHTML = '<div class="empty-state">Failed to load results.</div>';
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function renderGrid(movies) {
+            const grid = document.getElementById('movieGrid');
+            if (!movies || movies.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No movies found. Try adjusting your filters!</div>';
+                return;
+            }
+            grid.innerHTML = movies.map(m => `
+                <div class="movie-card" onclick="window.location.href='movie.html?id=${m.id}'">
+                    <img src="${m.image}" alt="${m.title}" loading="lazy">
+                    <div class="card-info">
+                        <div class="card-title">${m.title}</div>
+                        <div class="card-meta">
+                            <span>${m.year}</span>
+                            <span class="rating-chip">★ ${m.rating}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function buildGenreChips() {
+            const container = document.getElementById('genreDropdown');
+            container.innerHTML = '<div class="dropdown-item active" data-genre="all" onclick="selectGenre(\'all\', \'All Categories\')">All Categories</div>';
+            GENRES.forEach(g => {
+                const item = document.createElement('div');
+                item.className = 'dropdown-item';
+                item.textContent = g;
+                item.dataset.genre = g.toLowerCase();
+                item.onclick = () => selectGenre(g.toLowerCase(), g);
+                container.appendChild(item);
+            });
+        }
+
+        function toggleDropdown(id) {
+            const content = document.getElementById(id);
+            const isOpen = content.classList.contains('open');
+            document.querySelectorAll('.dropdown-content').forEach(c => c.classList.remove('open'));
+            if (!isOpen) content.classList.add('open');
+        }
+
+        function selectGenre(val, label) {
+            currentGenre = val;
+            document.getElementById('activeGenreLabel').textContent = label;
+            const items = document.querySelectorAll('#genreDropdown .dropdown-item');
+            items.forEach(i => {
+                i.classList.remove('active');
+                if (i.dataset.genre === val) i.classList.add('active');
+            });
+            document.getElementById('genreDropdown').classList.remove('open');
+            loadResults();
+        }
+
+        function selectSort(val, label) {
+            currentSort = val;
+            document.getElementById('activeSortLabel').textContent = label;
+            const items = document.querySelectorAll('#sortDropdown .dropdown-item');
+            items.forEach(i => {
+                i.classList.remove('active');
+                if (i.dataset.sort === val) i.classList.add('active');
+            });
+            document.getElementById('sortDropdown').classList.remove('open');
+            loadResults();
+        }
+
+        function doSearch() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
+        }
+
+        let searchDebounce = null;
+        async function handleSearchInput() {
+            clearTimeout(searchDebounce);
+            const q = document.getElementById('searchInput').value.trim();
+            const suggestionsEl = document.getElementById('searchSuggestions');
+            if (q.length < 2) { suggestionsEl.style.display = 'none'; return; }
+            searchDebounce = setTimeout(async () => {
+                const data = await safeFetch(`suggestions?q=${encodeURIComponent(q)}`);
+                renderSuggestions(data);
+            }, 300);
+        }
+
+        function renderSuggestions(list) {
+            const el = document.getElementById('searchSuggestions');
+            if (!list || list.length === 0) { el.style.display = 'none'; return; }
+            el.innerHTML = list.map(m => `
+                <div class="search-suggestion" onclick="window.location.href='movie.html?id=${m.id}'">
+                    <svg class="suggestion-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <div class="suggestion-info">
+                        <div class="suggestion-title">${m.title}</div>
+                        <span class="suggestion-meta">${m.year}</span>
+                        <img src="${m.small_image || m.image}" class="suggestion-img">
+                    </div>
+                </div>
+            `).join('');
+            el.style.display = 'block';
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown-wrap')) document.querySelectorAll('.dropdown-content').forEach(c => c.classList.remove('open'));
+            if (!e.target.closest('.search-container')) document.getElementById('searchSuggestions').style.display = 'none';
+        });
+
+        init();
+    </script>
+</body>
+
+</html>

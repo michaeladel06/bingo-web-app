@@ -11,6 +11,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
         rel="stylesheet">
     <!-- Native Player: No external library needed -->
+    <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
     <style>
         /* ===== THEME VARIABLES ===== */
         :root {
@@ -226,7 +227,122 @@
             transform: translateX(16px);
         }
 
-        /* ===== MAIN CONTENT ===== */
+        /* ===== RED THEMED SEARCH BAR ===== */
+        .search-bar {
+            flex: 1;
+            max-width: 600px;
+            background: #000;
+            border: 1px solid #ff4d4d;
+            border-radius: 50px;
+            padding: 12px 28px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            position: relative;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.1);
+        }
+
+        .search-bar:focus-within {
+            border-color: #ff0000;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.2);
+            background: #050505;
+        }
+
+        .search-bar svg {
+            color: #ff0000;
+            stroke-width: 3;
+            opacity: 1;
+        }
+
+        .search-bar input {
+            background: none;
+            border: none;
+            color: #fff;
+            width: 100%;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-bar input::placeholder {
+            color: #666;
+        }
+
+        /* RED THEMED SEARCH SUGGESTIONS */
+        .search-results-dropdown {
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 0;
+            right: 0;
+            background: #000;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 0, 0, 0.05);
+            border: 1px solid #ff4d4d;
+            z-index: 2000;
+            display: none;
+            padding: 15px 0;
+            max-height: 500px;
+            overflow-y: auto;
+            animation: dropdownFade 0.3s ease;
+        }
+
+        @keyframes dropdownFade {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .search-suggestion {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 24px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .search-suggestion:hover {
+            background: rgba(255, 0, 0, 0.1);
+        }
+
+        .suggestion-search-icon {
+            color: #ff4d4d;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .suggestion-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .suggestion-title {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .suggestion-img {
+            width: 32px;
+            height: 44px;
+            border-radius: 4px;
+            object-fit: cover;
+            background: #222;
+            flex-shrink: 0;
+        }
+
+        .suggestion-meta {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-right: auto;
+            margin-left: 8px;
+        }
         .main {
             flex: 1;
             display: flex;
@@ -565,7 +681,9 @@
         }
 
         @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         /* ===== CENTER BUFFER SPINNER ===== */
@@ -588,7 +706,7 @@
             transition: opacity 0.25s ease;
         }
 
-        #center-spinner.active {
+        #center-spinner.active:not(.preview-active-spinner-suppress) {
             display: block;
             opacity: 1;
         }
@@ -597,13 +715,14 @@
         .player-modal {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.82);
-            backdrop-filter: blur(20px);
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
             z-index: 1000;
             display: none;
             align-items: center;
             justify-content: center;
-            animation: fadeIn 0.4s ease;
+            animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         #vidstack-container {
@@ -683,8 +802,8 @@
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.05);
         }
 
-        #custom-player:hover .custom-controls,
-        #custom-player.controls-visible .custom-controls {
+        #custom-player:not(.preview-active):hover .custom-controls,
+        #custom-player:not(.preview-active).controls-visible .custom-controls {
             opacity: 1;
             transform: translateX(-50%) translateY(0);
             pointer-events: auto;
@@ -901,23 +1020,42 @@
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
             color: white;
-            padding: 8px;
-            border-radius: 6px;
-            font-weight: 500;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             text-align: left;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
 
         .quality-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.02);
         }
 
         .quality-btn.active {
-            background: rgba(255, 26, 23, 0.2);
+            background: rgba(255, 26, 23, 0.15);
             border-color: #ff1a17;
             color: #ff1a17;
+            box-shadow: 0 0 15px rgba(255, 26, 23, 0.2);
+        }
+
+        .quality-btn::after {
+            content: "→";
+            opacity: 0.3;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+
+        .quality-btn.active::after {
+            content: "✓";
+            opacity: 1;
         }
 
         /* Responsive Mobile Control Bar */
@@ -1001,6 +1139,91 @@
             font-size: 0.85rem;
             font-weight: 600;
             transition: var(--transition);
+        }
+
+        /* ===== PLAYER PREVIEW (MODERN MINIMAL) ===== */
+        .player-preview {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #000;
+        }
+
+        .player-preview.hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(1.1);
+            pointer-events: none;
+        }
+
+        .preview-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+
+            transform: scale(1.2);
+        }
+
+        .player-preview-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .preview-play-btn {
+            position: relative;
+            z-index: 10;
+            width: 120px;
+            height: 120px;
+            background: none;
+            border: none;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.4));
+        }
+
+        .preview-play-btn:hover {
+            transform: scale(1.15);
+            color: var(--red);
+        }
+
+        .preview-play-btn svg.play-icon {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Spinner inside play btn */
+        .play-spinner {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .preview-play-btn.loading .play-spinner {
+            opacity: 1;
+        }
+
+        .preview-play-btn.loading svg.play-icon {
+            opacity: 0 !important;
+            transform: scale(0.6);
+            pointer-events: none;
         }
 
         .quality-btn:hover {
@@ -1119,14 +1342,16 @@
                 </button>
             </div>
 
-            <div class="search-bar">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8" />
-                    <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input id="searchInput" placeholder="Search movies..."
-                    onkeydown="if(event.key==='Enter') window.location.href='index.html?search='+this.value">
+            <div class="search-container" style="flex:1; max-width:600px; position:relative;">
+                <div class="search-bar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <input id="searchInput" placeholder="Search movies..." onkeydown="if(event.key==='Enter') doSearch()" oninput="handleSearchInput()">
+                </div>
+                <div id="searchSuggestions" class="search-results-dropdown"></div>
             </div>
 
             <div class="topbar-right">
@@ -1221,6 +1446,20 @@
 
                 <!-- CUSTOM OWN PLAYER -->
                 <div id="custom-player">
+                    <!-- PREVIEW LAYER (MINIMAL) -->
+                    <div id="player-preview" class="player-preview">
+                        <img id="preview-bg" class="preview-bg" src="" alt="">
+                        <div class="player-preview-overlay"></div>
+                        <button class="preview-play-btn" id="preview-play-btn" title="Start Movie">
+                            <div class="play-spinner"></div>
+                            <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                                    transform="rotate(90 12 12)" />
+                            </svg>
+                        </button>
+                    </div>
+
                     <div id="big-play-overlay">
                         <svg viewBox="0 0 24 24" fill="currentColor">
                             <path d="M8 5v14l11-7z" />
@@ -1323,6 +1562,13 @@
                                     <div id="qualityBtns" style="display:flex; flex-direction:column; gap:5px;"></div>
                                 </div>
                             </div>
+                            <button class="player-btn" id="pip-btn" title="Minimize to Miniplayer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <path d="M15 3h6v6" /><path d="M9 21H3v-6" />
+                                    <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2" opacity="0.4" />
+                                    <rect x="9" y="9" width="12" height="12" rx="1.5" />
+                                </svg>
+                            </button>
                             <button class="player-btn" id="fullscreen-btn" title="Full Screen">
                                 <svg viewBox="0 0 24 24" fill="currentColor">
                                     <path
@@ -1359,10 +1605,74 @@
         const volSlider = document.getElementById('volume-slider');
         const volIndicator = document.getElementById('volume-indicator');
         const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const pipBtn = document.getElementById('pip-btn');
+
+        pipBtn.onclick = () => {
+            if (document.pictureInPictureElement) {
+                document.exitPictureInPicture();
+            } else {
+                if (mainVideo.readyState >= 2) mainVideo.requestPictureInPicture();
+            }
+        };
 
         const API = (window.location.protocol === 'file:' || window.location.origin === 'null')
             ? 'http://localhost:3000'
             : window.location.origin;
+
+        // --- STANDALONE FALLBACK UTILS ---
+        const TRACKERS = [
+            'udp://tracker.opentrackr.org:1337/announce',
+            'udp://open.tracker.cl:1337/announce',
+            'udp://tracker.openbittorrent.com:6969/announce',
+            'http://tracker.openbittorrent.com:80/announce',
+            'udp://exodus.desync.com:6969/announce',
+            'udp://tracker.torrent.eu.org:451/announce',
+            'udp://tracker.bitsearch.to:1337/announce',
+            'udp://tracker.cyberia.is:6969/announce',
+            'udp://tracker.dler.org:6969/announce'
+        ].map(tr => `&tr=${encodeURIComponent(tr)}`).join('');
+
+        const safeFetch = async (endpoint) => {
+            try {
+                const res = await fetch(`${API}/${endpoint}`);
+                if (res.ok) return await res.json();
+                throw new Error('Local API failed');
+            } catch (err) {
+                console.warn('Backend unavailable, using Cloud Fallback...');
+                const ytsMirror = 'https://yts.mx/api/v2/movie_details.json?movie_id=';
+                const proxy = 'https://api.allorigins.win/raw?url=';
+                const url = proxy + encodeURIComponent(ytsMirror + endpoint.split('=')[1] + '&with_cast=true');
+
+                const res = await fetch(url);
+                const json = await res.json();
+
+                if (json.data && json.data.movie) {
+                    const m = json.data.movie;
+                    return {
+                        id: m.id,
+                        imdb_code: m.imdb_code,
+                        title: m.title,
+                        year: m.year,
+                        rating: m.rating,
+                        runtime: m.runtime,
+                        genres: m.genres,
+                        summary: m.description_full || m.summary,
+                        image: m.large_cover_image || m.medium_cover_image,
+                        background: m.background_image,
+                        cast: (m.cast || []).map(c => ({ name: c.name, character: c.character_name, image: c.url_small_image })),
+                        torrents: (m.torrents || []).map(t => ({
+                            quality: t.quality,
+                            size: t.size,
+                            hash: t.hash,
+                            magnet: `magnet:?xt=urn:btih:${t.hash}${TRACKERS}`
+                        }))
+                    };
+                }
+                return json;
+            }
+        };
+
+        const wtClient = (typeof WebTorrent !== 'undefined') ? new WebTorrent() : null;
         const urlParams = new URLSearchParams(window.location.search);
         const movieId = urlParams.get('id');
         let currentMovie = null;
@@ -1381,13 +1691,12 @@
             // Player Events
             let isDraggingProgress = false;
 
-            mainVideo.onplaying = () => {
-                hideLoader();
+            mainVideo.addEventListener('playing', () => {
                 document.getElementById('center-spinner').classList.remove('active');
-            };
-            mainVideo.onwaiting = () => {
+            });
+            mainVideo.addEventListener('waiting', () => {
                 document.getElementById('center-spinner').classList.add('active');
-            };
+            });
             mainVideo.onerror = (e) => showLoader(`Playback Error: The stream encountered a glitch.`);
 
             mainVideo.ontimeupdate = () => {
@@ -1511,9 +1820,8 @@
             };
 
             try {
-                const res = await fetch(`${API}/details?id=${movieId}`);
-                currentMovie = await res.json();
-                const m = currentMovie;
+                const m = await safeFetch(`details?id=${movieId}`);
+                currentMovie = m;
 
                 document.title = `${m.title} | Adze.DESIGN`;
                 document.getElementById('det-title').textContent = m.title;
@@ -1559,11 +1867,52 @@
 
         async function openPlayer(movie) {
             const modal = document.getElementById('playerModal');
+            const centerSpinner = document.getElementById('center-spinner');
             modal.style.display = 'flex';
             document.body.style.overflow = 'hidden';
 
-            document.getElementById('center-spinner').classList.add('active');
+            // Reset Preview
+            const preview = document.getElementById('player-preview');
+            const playBtn = document.getElementById('preview-play-btn');
+            const playerWrap = document.getElementById('custom-player');
 
+            preview.classList.remove('hidden');
+            playBtn.classList.remove('loading');
+            playerWrap.classList.add('preview-active');
+
+            // Suppress the old center spinner while we use the button spinner
+            centerSpinner.classList.add('preview-active-spinner-suppress');
+
+            document.getElementById('preview-bg').src = movie.background || movie.image;
+
+            playBtn.onclick = () => {
+                playBtn.classList.add('loading');
+                mainVideo.play();
+
+                const onVideoStart = () => {
+                    preview.classList.add('hidden');
+                    playerWrap.classList.remove('preview-active');
+                    playBtn.classList.remove('loading');
+
+                    // Cleanup: Remove suppress class AND ensure spinner is hidden
+                    centerSpinner.classList.remove('preview-active-spinner-suppress');
+                    centerSpinner.classList.remove('active');
+
+                    mainVideo.removeEventListener('playing', onVideoStart);
+                    mainVideo.removeEventListener('timeupdate', onVideoStart);
+                };
+
+                mainVideo.addEventListener('playing', onVideoStart);
+                // Secondary check for time progression
+                mainVideo.addEventListener('timeupdate', function check() {
+                    if (mainVideo.currentTime > 0) {
+                        onVideoStart();
+                        mainVideo.removeEventListener('timeupdate', check);
+                    }
+                });
+            };
+
+            document.getElementById('center-spinner').classList.add('active');
             bigPlay.style.display = 'flex';
             bigPlay.style.opacity = '1';
 
@@ -1579,7 +1928,7 @@
                 if (t.quality === '3D') return; // Skip 3D
                 const btn = document.createElement('button');
                 btn.className = 'quality-btn' + (i === 0 ? ' active' : '');
-                btn.textContent = `${t.quality} · ${t.size}`;
+                btn.innerHTML = `<span>${t.quality}</span> <span style="font-size:0.75rem; opacity:0.6">${t.size}</span>`;
                 btn.onclick = () => {
                     document.querySelectorAll('.quality-btn').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
@@ -1595,16 +1944,41 @@
 
         function switchQuality(hash) {
             if (!currentMovie) return;
+            const currentTorrent = currentMovie.torrents.find(t => t.hash === hash);
             const streamUrl = `${API}/stream?hash=${hash}&id=${currentMovie.id}`;
             const currentTime = mainVideo.currentTime;
+            const isPreviewVisible = !document.getElementById('player-preview').classList.contains('hidden');
 
-            mainVideo.src = streamUrl;
-            mainVideo.load();
-            mainVideo.oncanplay = () => {
-                mainVideo.currentTime = currentTime;
-                mainVideo.play();
-                mainVideo.oncanplay = null;
-            };
+            // Check if server is alive
+            fetch(`${API}/browse?limit=1`).then(res => {
+                if (res.ok) {
+                    mainVideo.src = streamUrl;
+                    mainVideo.load();
+                    mainVideo.oncanplay = () => {
+                        mainVideo.currentTime = currentTime;
+                        if (!isPreviewVisible) mainVideo.play();
+                        mainVideo.oncanplay = null;
+                    };
+                } else {
+                    throw new Error('Server dead');
+                }
+            }).catch(err => {
+                console.log('Server down. Attempting Browser-Side Torrenting...');
+                if (!wtClient) {
+                    alert('Backend server is offline.');
+                    return;
+                }
+
+                // Remove existing torrents to save memory
+                wtClient.torrents.forEach(t => t.destroy());
+
+                wtClient.add(currentTorrent.magnet, (torrent) => {
+                    const file = torrent.files.find(f => f.name.endsWith('.mp4') || f.name.endsWith('.mkv'));
+                    if (file) {
+                        file.renderTo('#main-video', { autoplay: !isPreviewVisible });
+                    }
+                });
+            });
         }
 
         // ===== SUBTITLES =====
@@ -1661,6 +2035,50 @@
         };
 
         window.onload = init;
+
+        // --- SEARCH GLOBAL ---
+        let searchDebounce = null;
+        async function handleSearchInput() {
+            clearTimeout(searchDebounce);
+            const q = document.getElementById('searchInput').value.trim();
+            const suggestionsEl = document.getElementById('searchSuggestions');
+            if (q.length < 2) { suggestionsEl.style.display = 'none'; return; }
+            searchDebounce = setTimeout(async () => {
+                const data = await safeFetch(`suggestions?q=${encodeURIComponent(q)}`);
+                renderSuggestions(data);
+            }, 300);
+        }
+
+        function renderSuggestions(list) {
+            const el = document.getElementById('searchSuggestions');
+            if (!list || list.length === 0) { el.style.display = 'none'; return; }
+            el.innerHTML = list.map(m => `
+                <div class="search-suggestion" onclick="viewSuggestion(${m.id})">
+                    <svg class="suggestion-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <div class="suggestion-info">
+                        <div class="suggestion-title">${m.title}</div>
+                        <span class="suggestion-meta">${m.year}</span>
+                        <img src="${m.image}" class="suggestion-img">
+                    </div>
+                </div>
+            `).join('');
+            el.style.display = 'block';
+        }
+
+        function doSearch() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
+        }
+
+        function viewSuggestion(id) { window.location.href = `movie.html?id=${id}`; }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-container')) {
+                document.getElementById('searchSuggestions').style.display = 'none';
+            }
+        });
     </script>
 </body>
 

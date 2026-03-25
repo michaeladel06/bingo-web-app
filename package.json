@@ -1,0 +1,23 @@
+{
+    "name": "cinestream",
+    "version": "1.0.0",
+    "description": "Premium Movie Streaming Platform - Torrent Powered",
+    "main": "index.js",
+    "scripts": {
+        "start": "node api/index.js",
+        "dev": "nodemon api/index.js",
+        "postinstall": "echo 'Build complete! Ready for deployment.'"
+    },
+    "dependencies": {
+        "axios": "^1.6.0",
+        "cors": "^2.8.5",
+        "express": "^4.18.2",
+        "fs-extra": "^11.3.4",
+        "srt-to-vtt": "^1.1.3",
+        "webtorrent": "^1.9.7",
+        "yifysubtitles": "^2.1.5"
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}

@@ -9,19 +9,39 @@ const os = require('os')
 
 const app = express()
 app.use(cors())
-app.use(express.static(path.join(__dirname, 'client')))
+app.use(express.static(path.join(__dirname, '../public')))
 
 const client = new WebTorrent()
 
+// 🏠 Explicit Home Route for Vercel/Render
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public', 'index.html'));
+});
+// 🚀 Simple In-memory Cache for API
+const apiCache = new Map();
+const CACHE_TTL = 3600 * 1000; // 1 hour
+
 // 🛠️ Axial helper for API with mirror fallback and real User-Agent
 const apiFetch = async (endpoint) => {
+    const now = Date.now();
+
+    // Check Cache
+    if (apiCache.has(endpoint)) {
+        const entry = apiCache.get(endpoint);
+        if (now - entry.timestamp < CACHE_TTL) {
+            console.log(`[Cache] HIT: ${endpoint}`);
+            return entry.res;
+        }
+        apiCache.delete(endpoint);
+    }
+
     const mirrors = [
         'https://yts.mx/api/v2/',
         'https://yts.lt/api/v2/',
         'https://yts.rs/api/v2/',
         'https://yts.am/api/v2/'
     ];
-    
+
     let lastError;
     for (const mirror of mirrors) {
         try {
@@ -32,7 +52,11 @@ const apiFetch = async (endpoint) => {
                 },
                 timeout: 5000
             });
-            if (res.data && res.data.status !== 'error') return res;
+            if (res.data && res.data.status !== 'error') {
+                // Save to Cache
+                apiCache.set(endpoint, { timestamp: Date.now(), res });
+                return res;
+            }
         } catch (err) {
             lastError = err;
             console.warn(`[API] Mirror ${mirror} failed: ${err.message}`);
@@ -102,11 +126,20 @@ app.get('/browse', async (req, res) => {
 
 // 🔍 search movies
 app.get('/search', async (req, res) => {
-    const query = req.query.q
+    const { q, genre, sort_by } = req.query;
+    if (!q) return res.status(400).json({ error: 'Missing search query' });
 
     try {
-        const response = await apiFetch(`list_movies.json?query_term=${query}`)
-
+        const order_by = (sort_by === 'title') ? 'asc' : 'desc';
+        const params = new URLSearchParams({
+            query_term: q,
+            sort_by: sort_by || 'download_count',
+            order_by: order_by,
+            limit: 40
+        });
+        if (genre && genre !== 'all') params.set('genre', genre);
+        
+        const response = await apiFetch(`list_movies.json?${params.toString()}`);
         const movies = response.data.data.movies || []
 
         const result = movies.map(movie => ({
@@ -134,6 +167,27 @@ app.get('/search', async (req, res) => {
     } catch (err) {
         console.error('Search error:', err.message)
         res.status(500).json({ error: 'error fetching movies' })
+    }
+})
+
+// 📝 Suggestions API
+app.get('/suggestions', async (req, res) => {
+    const q = req.query.q
+    if (!q) return res.json([])
+
+    try {
+        const response = await apiFetch(`list_movies.json?query_term=${encodeURIComponent(q)}&limit=8&sort_by=download_count`)
+        const movies = response.data.data.movies || []
+
+        res.json(movies.map(m => ({
+            id: m.id,
+            title: m.title,
+            year: m.year,
+            rating: m.rating,
+            image: m.small_cover_image || m.medium_cover_image
+        })))
+    } catch (err) {
+        res.status(500).json([])
     }
 })
 
@@ -380,7 +434,13 @@ process.on('uncaughtException', (err) => {
 })
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on port ${PORT}`);
-});
+
+if (require.main === module) {
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server listening on port ${PORT}`);
+    });
+}
+
+// 📤 Export for Vercel
+module.exports = app;
 

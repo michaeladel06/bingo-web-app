@@ -13,6 +13,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
         rel="stylesheet">
     <link href="https://vjs.zencdn.net/8.5.2/video-js.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
     <style>
         /* ===== THEME VARIABLES ===== */
         :root {
@@ -786,6 +787,78 @@
             }
         }
 
+        /* ===== YOUTUBE STYLE SEARCH SUGGESTIONS ===== */
+        .search-results-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: #0f0f0f;
+            border-radius: 16px;
+            box-shadow: 0 4px 32px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            z-index: 2000;
+            display: none;
+            padding: 12px 0;
+            max-height: 480px;
+            overflow-y: auto;
+        }
+
+        .search-suggestion {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 24px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .search-suggestion:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Search icon on left like YT */
+        .suggestion-search-icon {
+            color: var(--text-dim);
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .suggestion-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .suggestion-title {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Tiny poster on right */
+        .suggestion-img {
+            width: 32px;
+            height: 44px;
+            border-radius: 4px;
+            object-fit: cover;
+            background: #222;
+            flex-shrink: 0;
+        }
+
+        .suggestion-meta {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-right: auto;
+            margin-left: 8px;
+        }
+
         /* ===== PLAYER MODAL ===== */
         .player-modal {
             position: fixed;
@@ -871,8 +944,13 @@
         }
 
         @keyframes bufferSlide {
-            0%   { margin-left: -30%; }
-            100% { margin-left: 100%; }
+            0% {
+                margin-left: -30%;
+            }
+
+            100% {
+                margin-left: 100%;
+            }
         }
 
         /* ===== CENTER BUFFER SPINNER ===== */
@@ -901,7 +979,9 @@
         }
 
         @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         /* ===== CUSTOM OWN PLAYER STYLING ===== */
@@ -1147,23 +1227,42 @@
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
             color: white;
-            padding: 8px;
-            border-radius: 6px;
-            font-weight: 500;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             text-align: left;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
 
         .quality-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.02);
         }
 
         .quality-btn.active {
-            background: rgba(255, 26, 23, 0.2);
+            background: rgba(255, 26, 23, 0.15);
             border-color: #ff1a17;
             color: #ff1a17;
+            box-shadow: 0 0 15px rgba(255, 26, 23, 0.2);
+        }
+
+        .quality-btn::after {
+            content: "→";
+            opacity: 0.3;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+
+        .quality-btn.active::after {
+            content: "✓";
+            opacity: 1;
         }
 
         @media (max-width: 700px) {
@@ -1760,7 +1859,9 @@
                     <circle cx="11" cy="11" r="8" />
                     <path d="m21 21-4.3-4.3" />
                 </svg>
-                <input id="searchInput" placeholder="Search everything..." onkeydown="if(event.key==='Enter') search()">
+                <input id="searchInput" placeholder="Search everything..."
+                    onkeydown="if(event.key==='Enter') doSearch()" oninput="handleSearchInput()">
+                <div id="searchSuggestions" class="search-results-dropdown"></div>
             </div>
 
             <div class="topbar-right">
@@ -2073,7 +2174,15 @@
                             </div>
                         </div>
 
-                        <button class="player-btn" id="fullscreen-btn">
+                        <button class="player-btn" id="pip-btn" title="Minimize to Miniplayer">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M15 3h6v6" /><path d="M9 21H3v-6" />
+                                <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2" opacity="0.4" />
+                                <rect x="9" y="9" width="12" height="12" rx="1.5" />
+                            </svg>
+                        </button>
+
+                        <button class="player-btn" id="fullscreen-btn" title="Full Screen">
                             <svg viewBox="0 0 24 24" fill="currentColor">
                                 <path
                                     d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
@@ -2090,6 +2199,60 @@
         const API = (window.location.protocol === 'file:' || window.location.origin === 'null')
             ? 'http://localhost:3000'
             : window.location.origin;
+
+        // --- STANDALONE FALLBACK UTILS ---
+        const TRACKERS = [
+            'udp://tracker.opentrackr.org:1337/announce',
+            'udp://open.tracker.cl:1337/announce',
+            'udp://tracker.openbittorrent.com:6969/announce',
+            'http://tracker.openbittorrent.com:80/announce',
+            'udp://exodus.desync.com:6969/announce',
+            'udp://tracker.torrent.eu.org:451/announce',
+            'udp://tracker.bitsearch.to:1337/announce',
+            'udp://tracker.cyberia.is:6969/announce',
+            'udp://tracker.dler.org:6969/announce'
+        ].map(tr => `&tr=${encodeURIComponent(tr)}`).join('');
+
+        const safeFetch = async (endpoint) => {
+            try {
+                const res = await fetch(`${API}/${endpoint}`);
+                if (res.ok) return await res.json();
+                throw new Error('Local API failed');
+            } catch (err) {
+                console.warn('Backend unavailable, using Cloud Fallback...', err);
+                // Fallback to direct YTS via CORS proxy
+                const ytsMirror = 'https://yts.mx/api/v2/';
+                const proxy = 'https://api.allorigins.win/raw?url=';
+                const url = proxy + encodeURIComponent(ytsMirror + endpoint.replace('browse', 'list_movies.json').replace('search', 'list_movies.json').replace('suggestions', 'list_movies.json'));
+
+                const res = await fetch(url);
+                const json = await res.json();
+
+                // Map YTS format to CineStream format
+                if (json.data && json.data.movies) {
+                    return json.data.movies.map(m => ({
+                        id: m.id,
+                        imdb_code: m.imdb_code,
+                        title: m.title,
+                        year: m.year,
+                        rating: m.rating,
+                        genres: m.genres,
+                        summary: m.summary || m.description_full,
+                        image: m.small_cover_image || m.medium_cover_image,
+                        background: m.background_image,
+                        torrents: (m.torrents || []).map(t => ({
+                            quality: t.quality,
+                            size: t.size,
+                            hash: t.hash,
+                            magnet: `magnet:?xt=urn:btih:${t.hash}${TRACKERS}`
+                        }))
+                    }));
+                }
+                return json;
+            }
+        };
+
+        const wtClient = (typeof WebTorrent !== 'undefined') ? new WebTorrent() : null;
 
         const mainVideo = document.getElementById('main-video');
         const playBtn = document.getElementById('play-pause');
@@ -2169,7 +2332,7 @@
                 const rect = progressContainer.getBoundingClientRect();
                 let pos = (e.clientX - rect.left) / rect.width;
                 pos = Math.max(0, Math.min(1, pos));
-                
+
                 if (progress) progress.style.width = `${pos * 100}%`;
                 if (currentTimeEl) currentTimeEl.textContent = formatTime(pos * mainVideo.duration);
                 return pos;
@@ -2228,6 +2391,15 @@
                 const player = document.getElementById('custom-player');
                 if (!document.fullscreenElement) player.requestFullscreen();
                 else document.exitFullscreen();
+            };
+
+            const pipBtn = document.getElementById('pip-btn');
+            pipBtn.onclick = () => {
+                if (document.pictureInPictureElement) {
+                    document.exitPictureInPicture();
+                } else {
+                    if (mainVideo.readyState >= 2) mainVideo.requestPictureInPicture();
+                }
             };
 
             // Toggle Menus
@@ -2414,10 +2586,7 @@
             label.textContent = selectedGenres.length === 0 ? 'All Movies' : (selectedGenres.length > 2 ? `${selectedGenres.length} Categories` : selectedGenres.map(g => g.charAt(0).toUpperCase() + g.slice(1)).join(', '));
 
             try {
-                const url = `${API}/browse?genre=${encodeURIComponent(genreParam)}&sort_by=${browseSortBy}&page=${browsePage}&limit=20`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('Server error');
-                const data = await res.json();
+                const data = await safeFetch(`browse?genre=${encodeURIComponent(genreParam)}&sort_by=${browseSortBy}&page=${browsePage}&limit=20`);
                 const movies = data.movies || [];
                 browseMovieCount = data.movie_count || 0;
 
@@ -2470,40 +2639,68 @@
             loadBrowse(true);
         }
 
+        // ===== SEARCH SUGGESTIONS LOGIC =====
+        let searchDebounce = null;
+        async function handleSearchInput() {
+            clearTimeout(searchDebounce);
+            const q = document.getElementById('searchInput').value.trim();
+            const suggestionsEl = document.getElementById('searchSuggestions');
+
+            if (q.length < 2) {
+                suggestionsEl.style.display = 'none';
+                return;
+            }
+
+            searchDebounce = setTimeout(async () => {
+                try {
+                    const data = await safeFetch(`suggestions?q=${encodeURIComponent(q)}`);
+                    renderSuggestions(data);
+                } catch (e) {
+                    suggestionsEl.style.display = 'none';
+                }
+            }, 300);
+        }
+
+        function renderSuggestions(list) {
+            const el = document.getElementById('searchSuggestions');
+            if (!list || list.length === 0) {
+                el.style.display = 'none';
+                return;
+            }
+
+            el.innerHTML = list.map(m => `
+                <div class="search-suggestion" onclick="viewSuggestion(${m.id})">
+                    <svg class="suggestion-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <div class="suggestion-info">
+                        <div class="suggestion-title">${m.title}</div>
+                        <span class="suggestion-meta">${m.year}</span>
+                        <img src="${m.image}" class="suggestion-img">
+                    </div>
+                </div>
+            `).join('');
+            el.style.display = 'block';
+        }
+
+        window.viewSuggestion = (id) => {
+            document.getElementById('searchSuggestions').style.display = 'none';
+            window.location.href = `movie.html?id=${id}`;
+        };
+
+        // Close suggestions on click outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-bar')) {
+                document.getElementById('searchSuggestions').style.display = 'none';
+            }
+        });
+
         // ===== SEARCH =====
         async function doSearch() {
-            closeDetails();
+            document.getElementById('searchSuggestions').style.display = 'none';
             const q = document.getElementById('searchInput').value.trim();
-            if (!q) return;
-
-            browseMode = false;
-            document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('active'));
-
-            const grid = document.getElementById('movieGrid');
-            const label = document.getElementById('sectionLabel');
-            const hero = document.getElementById('heroSection');
-            const loadMoreBtn = document.getElementById('loadMoreBtn');
-
-            label.textContent = `Results for "${q}"`;
-            hero.style.display = 'none';
-            loadMoreBtn.style.display = 'none';
-            grid.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Searching the cinematic universe...</p></div>';
-
-            try {
-                const res = await fetch(`${API}/search?q=${encodeURIComponent(q)}`);
-                if (!res.ok) throw new Error('Server error');
-                const data = await res.json();
-
-                if (!data.length) {
-                    grid.innerHTML = '<div class="empty-state"><p>No movies found. Try another search!</p></div>';
-                    return;
-                }
-
-                setHero(data.slice(0, Math.min(4, data.length)));
-                renderGrid(data);
-            } catch (e) {
-                grid.innerHTML = '<div class="empty-state" style="color:#e53935;">Failed to connect to server!</div>';
-            }
+            if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
         }
 
         // ===== GRID RENDERING =====
@@ -2589,8 +2786,7 @@
             document.getElementById('det-genres').innerHTML = '';
 
             try {
-                const res = await fetch(`${API}/details?id=${id}`);
-                const m = await res.json();
+                const m = await safeFetch(`details?id=${id}`);
 
                 document.getElementById('det-title').textContent = m.title;
                 document.getElementById('det-rating').textContent = m.rating || 'N/A';
@@ -2649,7 +2845,7 @@
                 if (t.quality === '3D') return; // Skip 3D
                 const btn = document.createElement('button');
                 btn.className = 'quality-btn' + (i === 0 ? ' active' : '');
-                btn.textContent = `${t.quality} · ${t.size}`;
+                btn.innerHTML = `<span>${t.quality}</span> <span style="font-size:0.75rem; opacity:0.6">${t.size}</span>`;
                 btn.onclick = () => {
                     document.querySelectorAll('.quality-btn').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
@@ -2665,8 +2861,30 @@
         }
 
         function playTorrent(t) {
-            mainVideo.src = `${API}/stream?hash=${t.hash}&magnet=${encodeURIComponent(t.magnet)}`;
-            mainVideo.play();
+            const streamUrl = `${API}/stream?hash=${t.hash}&magnet=${encodeURIComponent(t.magnet)}`;
+
+            // Check if server is alive
+            fetch(`${API}/browse?limit=1`).then(res => {
+                if (res.ok) {
+                    mainVideo.src = streamUrl;
+                    mainVideo.play();
+                } else {
+                    throw new Error('Server dead');
+                }
+            }).catch(err => {
+                console.log('Server down. Attempting Browser-Side Torrenting...');
+                if (!wtClient) {
+                    alert('Backend server is offline and WebTorrent library failed to load.');
+                    return;
+                }
+
+                wtClient.add(t.magnet, (torrent) => {
+                    const file = torrent.files.find(f => f.name.endsWith('.mp4') || f.name.endsWith('.mkv'));
+                    if (file) {
+                        file.renderTo('#main-video', { autoplay: true });
+                    }
+                });
+            });
         }
 
         function closePlayer() {
