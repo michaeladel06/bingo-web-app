@@ -1619,8 +1619,12 @@
             ? 'http://localhost:3000'
             : window.location.origin;
 
-        // --- STANDALONE FALLBACK UTILS ---
+        // --- STANDALONE FULL SERVERLESS FALLBACK UTILS ---
         const TRACKERS = [
+            'wss://tracker.openwebtorrent.com',
+            'wss://tracker.btorrent.xyz',
+            'wss://tracker.fastcast.nz',
+            'wss://relay.webtorrent.info',
             'udp://tracker.opentrackr.org:1337/announce',
             'udp://open.tracker.cl:1337/announce',
             'udp://tracker.openbittorrent.com:6969/announce',
@@ -1945,39 +1949,42 @@
         function switchQuality(hash) {
             if (!currentMovie) return;
             const currentTorrent = currentMovie.torrents.find(t => t.hash === hash);
-            const streamUrl = `${API}/stream?hash=${hash}&id=${currentMovie.id}`;
-            const currentTime = mainVideo.currentTime;
             const isPreviewVisible = !document.getElementById('player-preview').classList.contains('hidden');
 
-            // Check if server is alive
-            fetch(`${API}/browse?limit=1`).then(res => {
-                if (res.ok) {
-                    mainVideo.src = streamUrl;
-                    mainVideo.load();
+            console.log('🚀 Using Serverless Browser-Side Torrenting...');
+            if (!wtClient) {
+                alert('WebTorrent client not loaded. Please refresh the page.');
+                return;
+            }
+
+            // Remove existing torrents to save memory
+            wtClient.torrents.forEach(t => t.destroy());
+
+            // Force WebTorrent in Browser to bypass Vercel timeout!
+            wtClient.add(currentTorrent.magnet, (torrent) => {
+                console.log('Torrent Metadata Loaded! Searching for WebRTC seeds...');
+                
+                torrent.on('download', (bytes) => {
+                    console.log('Downloading...', (torrent.downloadSpeed / 1024 / 1024).toFixed(2), 'MB/s', 'Peers:', torrent.numPeers);
+                });
+
+                torrent.on('noPeers', (announceType) => {
+                    console.log('No peers found immediately, still searching...');
+                });
+
+                const file = torrent.files.find(f => f.name.endsWith('.mp4') || f.name.endsWith('.mkv') || f.name.endsWith('.webm'));
+                if (file) {
+                    console.log(`Found playable file: ${file.name}`);
+                    file.renderTo('#main-video', { autoplay: !isPreviewVisible });
                     mainVideo.oncanplay = () => {
-                        mainVideo.currentTime = currentTime;
+                        document.getElementById('center-spinner').classList.remove('active');
                         if (!isPreviewVisible) mainVideo.play();
                         mainVideo.oncanplay = null;
                     };
                 } else {
-                    throw new Error('Server dead');
+                    alert("No playable video file found in this movie's torrent.");
+                    document.getElementById('center-spinner').classList.remove('active');
                 }
-            }).catch(err => {
-                console.log('Server down. Attempting Browser-Side Torrenting...');
-                if (!wtClient) {
-                    alert('Backend server is offline.');
-                    return;
-                }
-
-                // Remove existing torrents to save memory
-                wtClient.torrents.forEach(t => t.destroy());
-
-                wtClient.add(currentTorrent.magnet, (torrent) => {
-                    const file = torrent.files.find(f => f.name.endsWith('.mp4') || f.name.endsWith('.mkv'));
-                    if (file) {
-                        file.renderTo('#main-video', { autoplay: !isPreviewVisible });
-                    }
-                });
             });
         }
 
