@@ -410,8 +410,9 @@ app.get('/stream', (req, res) => {
     if (!torrent) {
         console.log('Adding torrent to client...')
         try {
-            client.add(magnet || `magnet:?xt=urn:btih:${hash}${TRACKERS}`, (t) => {
-                console.log('Torrent ready.')
+            const cachePath = path.join(os.tmpdir(), 'cinestream-cache');
+            client.add(magnet || `magnet:?xt=urn:btih:${hash}${TRACKERS}`, { path: cachePath }, (t) => {
+                console.log('Torrent ready and caching to disk.')
                 startStreaming(t)
             })
         } catch (err) {
