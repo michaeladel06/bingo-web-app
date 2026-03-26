@@ -5,12 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Search Results | CineStream</title>
-    <!-- Google Fonts -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+    <meta name="description" content="Search for any movie on CineStream — the premium torrent-powered movie platform.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        /* ===== THEME VARIABLES ===== */
         :root {
             --red: #b60502;
             --red-hover: #c62828;
@@ -27,7 +28,6 @@
             --text-muted: #555760;
             --border: rgba(255, 255, 255, 0.07);
             --input-bg: rgba(255, 255, 255, 0.06);
-            --hero-overlay: linear-gradient(to right, rgba(17, 18, 20, 0.95) 30%, rgba(17, 18, 20, 0.4) 100%);
             --scrollbar: #2a2b30;
         }
 
@@ -41,7 +41,6 @@
             --text-muted: #aaaaB2;
             --border: rgba(0, 0, 0, 0.08);
             --input-bg: rgba(0, 0, 0, 0.05);
-            --hero-overlay: linear-gradient(to right, rgba(240, 240, 245, 0.95) 30%, rgba(240, 240, 245, 0.4) 100%);
             --scrollbar: #ddd;
         }
 
@@ -60,19 +59,11 @@
             overflow: hidden;
             transition: background 0.3s, color 0.3s;
         }
-/* ===== SCROLLBAR ===== */
-        ::-webkit-scrollbar {
-            width: 5px;
-        }
 
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--scrollbar);
-            border-radius: 10px;
-        }
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 10px; }
 
         /* ===== SIDEBAR ===== */
         .sidebar {
@@ -96,35 +87,6 @@
             padding: 24px 12px;
         }
 
-        .sidebar-toggle-btn {
-            position: absolute;
-            right: -12px;
-            top: 28px;
-            width: 24px;
-            height: 24px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 10;
-            color: var(--text-dim);
-            transition: var(--transition);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-
-        .sidebar-toggle-btn:hover {
-            background: var(--red);
-            color: #fff;
-            border-color: var(--red);
-        }
-
-        .sidebar.collapsed .sidebar-toggle-btn {
-            transform: rotate(180deg);
-        }
-
         .logo {
             font-family: 'Outfit', sans-serif;
             font-size: 1.2rem;
@@ -134,6 +96,8 @@
             align-items: center;
             gap: 12px;
             letter-spacing: -0.02em;
+            text-decoration: none;
+            color: var(--text);
         }
 
         .logo-icon {
@@ -170,20 +134,10 @@
         .sidebar.collapsed .logo-text,
         .sidebar.collapsed .nav-section-label,
         .sidebar.collapsed .nav-label,
-        .sidebar.collapsed #theme-label {
-            display: none;
-        }
+        .sidebar.collapsed #theme-label { display: none; }
 
-        .sidebar.collapsed .nav-item {
-            justify-content: center;
-            padding: 12px;
-        }
-
-        .sidebar.collapsed .logo {
-            justify-content: center;
-            padding-right: 10px;
-            padding-left: 10px;
-        }
+        .sidebar.collapsed .nav-item { justify-content: center; padding: 12px; }
+        .sidebar.collapsed .logo { justify-content: center; padding-right: 10px; padding-left: 10px; }
 
         .nav-item {
             display: flex;
@@ -203,24 +157,10 @@
             text-align: left;
         }
 
-        .nav-item:hover {
-            background: var(--input-bg);
-            color: var(--text);
-        }
-
-        .nav-item.active {
-            background: var(--red);
-            color: #fff;
-        }
-
-        .nav-item svg {
-            flex-shrink: 0;
-            opacity: 0.8;
-        }
-
-        .nav-item.active svg {
-            opacity: 1;
-        }
+        .nav-item:hover { background: var(--input-bg); color: var(--text); }
+        .nav-item.active { background: var(--red); color: #fff; }
+        .nav-item svg { flex-shrink: 0; opacity: 0.8; }
+        .nav-item.active svg { opacity: 1; }
 
         .sidebar-footer {
             margin-top: auto;
@@ -265,17 +205,17 @@
             transition: var(--transition);
         }
 
-        [data-theme="light"] .toggle-thumb {
-            transform: translateX(16px);
-        }
+        [data-theme="light"] .toggle-thumb { transform: translateX(16px); }
 
+        /* ===== MAIN CONTENT ===== */
         .main {
             flex: 1;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
-/* ===== TOP BAR (REDESIGN) ===== */
+
+        /* ===== TOP BAR ===== */
         .topbar {
             display: flex;
             align-items: center;
@@ -287,10 +227,7 @@
             flex-shrink: 0;
         }
 
-        .nav-arrows {
-            display: flex;
-            gap: 8px;
-        }
+        .nav-arrows { display: flex; gap: 8px; }
 
         .arrow-btn {
             width: 30px;
@@ -306,52 +243,32 @@
             transition: var(--transition);
         }
 
-        .arrow-btn svg {
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+        .arrow-btn svg { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 
-        .sidebar.collapsed+.main .nav-arrows .arrow-btn:first-child svg {
-            transform: rotate(180deg);
-        }
+        .sidebar.collapsed + .main .nav-arrows .arrow-btn:first-child svg { transform: rotate(180deg); }
 
-        .arrow-btn:hover {
-            border-color: var(--text-muted);
-            color: var(--text);
-            background-color: var(--red);
-        }
+        .arrow-btn:hover { border-color: var(--text-muted); color: var(--text); background-color: var(--red); }
 
-        .search-bar {
+        .topbar-search-bar {
             margin-left: auto;
             margin-right: 20px;
             width: 300px;
             display: flex;
             align-items: center;
             gap: 12px;
-            background: #0f0f11;
+            background: var(--bg);
             border: 1px solid white;
             border-radius: 15px;
             padding: 10px 20px;
             transition: var(--transition);
+            position: relative;
         }
 
-        .search-bar:focus-within {
-            border-color: var(--red);
-            background: #0f0f11;
-        }
+        .topbar-search-bar:focus-within { border-color: var(--red); }
+        .topbar-search-bar svg { color: white; opacity: 0.8; flex-shrink: 0; }
+        .topbar-search-bar:focus-within svg { color: var(--red); opacity: 1; }
 
-        .search-bar svg {
-            color: white;
-            opacity: 0.8;
-            flex-shrink: 0;
-        }
-
-        .search-bar:focus-within svg {
-            color: var(--red);
-            opacity: 1;
-        }
-
-
-        .search-bar input {
+        .topbar-search-bar input {
             flex: 1;
             background: none;
             border: none;
@@ -361,15 +278,9 @@
             font-weight: 500;
         }
 
-        .search-bar input::placeholder {
-            color: #555;
-        }
+        .topbar-search-bar input::placeholder { color: #555; }
 
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
+        .topbar-right { display: flex; align-items: center; gap: 16px; }
 
         .icon-btn {
             background: none;
@@ -385,10 +296,7 @@
             transition: var(--transition);
         }
 
-        .icon-btn:hover {
-            color: var(--text);
-            background: var(--input-bg);
-        }
+        .icon-btn:hover { color: var(--text); background: var(--input-bg); }
 
         .notif-dot {
             position: absolute;
@@ -399,20 +307,6 @@
             background: var(--red);
             border-radius: 50%;
             border: 2px solid var(--sidebar-bg);
-        }
-
-        .avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid var(--border);
-            cursor: pointer;
-            transition: var(--transition);
-        }
-
-        .avatar:hover {
-            border-color: var(--red);
         }
 
         .avatar {
@@ -427,278 +321,33 @@
             font-size: 0.85rem;
             color: #fff;
             cursor: pointer;
+            border: 2px solid var(--border);
+            transition: var(--transition);
         }
 
+        .avatar:hover { border-color: var(--red); }
+
+        /* ===== PAGE CONTENT ===== */
         .page-content {
             flex: 1;
             overflow-y: auto;
-            padding: 28px;
+            padding: 28px 32px;
         }
 
-
-        /* Modern Red-Border Search Bar */
-        .search-container {
-            flex: 1;
-            max-width: 600px;
-            margin: 0 40px;
-            position: relative;
-        }
-
-        .search-bar {
-            width: 100%;
-            background: #000;
-            border: 1px solid #ff4d4d;
-            border-radius: 50px;
-            padding: 12px 28px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 15px rgba(255, 0, 0, 0.1);
-        }
-
-        .search-bar:focus-within {
-            border-color: #ff0000;
-            box-shadow: 0 0 25px rgba(255, 0, 0, 0.2);
-            background: #050505;
-        }
-
-        .search-bar svg {
-            color: #ff0000;
-            flex-shrink: 0;
-        }
-
-        .search-bar input {
-            background: none;
-            border: none;
-            color: #fff;
-            width: 100%;
-            font-size: 1rem;
-            outline: none;
-        }
-
-        /* Results Container */
-        .main-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 40px;
-        }
-
-        .section-header {
-            margin-bottom: 30px;
-        }
-
-        .section-title {
-            font-size: 1.5rem;
-            font-family: 'Outfit', sans-serif;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .section-title span {
-            color: var(--red);
-            font-weight: 500;
-            font-size: 1.1rem;
-        }
-
-        /* ===== FILTER BAR (FROM INDEX) ===== */
-        .filter-bar {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 24px;
-            position: relative;
-        }
-
-        .dropdown-wrap {
-            position: relative;
-            z-index: 100;
-        }
-
-        .dropdown-btn {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: var(--input-bg);
-            border: 1.5px solid var(--border);
-            color: var(--text-main);
-            padding: 8px 16px;
-            border-radius: 12px;
-            font-size: 0.88rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-
-        .dropdown-btn:hover {
-            border-color: rgba(255, 255, 255, 0.4);
-            background: var(--card-hover);
-        }
-
-        .dropdown-btn svg:first-child {
-            color: var(--red);
-        }
-
-        .dropdown-label {
-            color: var(--text-main);
-            font-size: 0.85rem;
-        }
-
-        .dropdown-content {
-            position: absolute;
-            top: calc(100% + 10px);
-            left: 0;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 16px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-            display: none;
-            z-index: 2000;
-        }
-
-        .dropdown-content.open {
-            display: grid;
-        }
-
-        #genreDropdown {
-            width: 480px;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-        }
-
-        #sortDropdown {
-            width: 200px;
-            grid-template-columns: 1fr;
-            gap: 4px;
-        }
-
-        .dropdown-item {
-            padding: 10px 14px;
-            border-radius: 10px;
-            border: 1px solid transparent;
-            background: #111;
-            color: var(--text-dim);
-            font-size: 0.82rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: var(--transition);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-        }
-
-        .dropdown-item:hover {
-            background: var(--card-hover);
-            color: var(--text-main);
-        }
-
-        .dropdown-item.active {
-            background: rgba(255, 0, 0, 0.1);
-            border-color: var(--red);
-            color: var(--red);
-            font-weight: 700;
-        }
-
-        /* Movie Grid */
-        .movie-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 24px;
-        }
-
-        .movie-card {
-            border-radius: 16px;
-            overflow: hidden;
-            background: var(--bg-card);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            transition: var(--transition);
-            cursor: pointer;
-            position: relative;
-        }
-
-        .movie-card:hover {
-            transform: translateY(-10px);
-            border-color: var(--red);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-        }
-
-        .movie-card img {
-            width: 100%;
-            aspect-ratio: 2/3;
-            object-fit: cover;
-        }
-
-        .card-info {
-            padding: 15px;
-        }
-
-        .card-title {
-            font-weight: 700;
-            font-size: 1rem;
-            margin-bottom: 5px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .card-meta {
-            font-size: 0.8rem;
-            color: var(--text-dim);
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .rating-chip {
-            color: #ffcc00;
-            font-weight: 800;
-        }
-
-        /* Loader */
-        .loading-state {
-            text-align: center;
-            padding: 100px 0;
-            color: var(--text-dim);
-        }
-
-        .spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(255, 0, 0, 0.1);
-            border-top: 3px solid var(--red);
-            border-radius: 50%;
-            display: inline-block;
-            animation: spin 0.8s linear infinite;
-            margin-bottom: 20px;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        /* Suggestions */
+        /* ===== SEARCH RESULTS DROPDOWN ===== */
         .search-results-dropdown {
             position: absolute;
-            top: calc(100% + 12px);
+            top: calc(100% + 8px);
             left: 0;
             right: 0;
-            background: #000;
-            border-radius: 20px;
-            border: 1px solid #ff4d4d;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            background: #0f0f0f;
+            border-radius: 16px;
+            box-shadow: 0 4px 32px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
             z-index: 2000;
             display: none;
-            padding: 15px 0;
-            max-height: 500px;
+            padding: 12px 0;
+            max-height: 480px;
             overflow-y: auto;
         }
 
@@ -711,53 +360,257 @@
             transition: background 0.2s ease;
         }
 
-        .search-suggestion:hover {
-            background: rgba(255, 0, 0, 0.1);
-        }
+        .search-suggestion:hover { background: rgba(255, 255, 255, 0.1); }
 
-        .suggestion-search-icon {
-            color: #ff4d4d;
-            width: 18px;
-            height: 18px;
-            flex-shrink: 0;
-        }
+        .suggestion-search-icon { color: var(--text-dim); width: 18px; height: 18px; flex-shrink: 0; }
 
         .suggestion-info {
             flex: 1;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 12px;
         }
 
-        .suggestion-title {
+        .suggestion-title { font-weight: 500; font-size: 0.95rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .suggestion-img { width: 32px; height: 44px; border-radius: 4px; object-fit: cover; background: #222; flex-shrink: 0; }
+
+        .suggestion-meta { font-size: 0.8rem; color: var(--text-dim); margin-right: auto; margin-left: 8px; }
+
+        /* ===== SECTION HEADER ===== */
+        .section-header { margin-bottom: 24px; }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title .query-term { color: var(--red); font-weight: 600; font-size: 1.1rem; }
+
+        /* ===== FILTER BAR ===== */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .dropdown-wrap { position: relative; z-index: 100; }
+
+        .dropdown-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border);
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .dropdown-btn:hover { border-color: var(--text-muted); background: var(--card-hover); }
+        .dropdown-btn svg:first-child { color: var(--red); opacity: 0.9; }
+
+        .dropdown-label { color: var(--text); font-size: 0.85rem; }
+
+        .dropdown-content {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            display: none;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 200;
+        }
+
+        .dropdown-content.open {
+            display: grid;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #genreDropdown { width: 480px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        #sortDropdown { width: 200px; grid-template-columns: 1fr; gap: 4px; }
+
+        .dropdown-item {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: var(--input-bg);
+            color: var(--text-dim);
+            font-size: 0.82rem;
             font-weight: 500;
-            font-size: 0.95rem;
-            color: #fff;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .dropdown-item:hover { background: var(--card-hover); color: var(--text); }
+
+        .dropdown-item.active {
+            background: rgba(182, 5, 2, 0.1);
+            border-color: var(--red);
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        .dropdown-item.active::after {
+            content: "";
+            width: 6px;
+            height: 6px;
+            background: var(--red);
+            border-radius: 50%;
+        }
+
+        /* ===== MOVIE GRID ===== */
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 24px;
+        }
+
+        .movie-card {
+            background: transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            position: relative;
+            border-radius: 24px;
+        }
+
+        .movie-card:hover .poster-wrap {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4);
+        }
+
+        .poster-wrap {
+            position: relative;
+            aspect-ratio: 2/3;
+            overflow: hidden;
+            border-radius: 18px;
+            transition: var(--transition);
+        }
+
+        .poster-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .movie-card:hover .poster-wrap img { transform: scale(1.06); }
+
+        .card-play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .movie-card:hover .card-play-overlay { opacity: 1; }
+
+        .play-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--red);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(182, 5, 2, 0.6);
+            transform: scale(0.8);
+            transition: var(--transition);
+        }
+
+        .movie-card:hover .play-circle { transform: scale(1); }
+
+        .card-info { padding: 14px 4px 4px; }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+            white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            white-space: nowrap;
         }
 
-        .suggestion-meta {
-            font-size: 0.8rem;
+        .card-meta {
+            font-size: 0.82rem;
             color: var(--text-dim);
-            margin-right: auto;
-            margin-left: 8px;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .suggestion-img {
-            width: 32px;
-            height: 44px;
-            border-radius: 4px;
-            object-fit: cover;
-            flex-shrink: 0;
+        .meta-rating {
+            background: #f5c518;
+            color: #000;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            line-height: 1;
         }
 
-        .empty-state {
+        /* ===== LOADING / EMPTY ===== */
+        .loading-state, .empty-state {
+            grid-column: 1/-1;
             text-align: center;
-            padding: 100px 0;
+            padding: 80px 20px;
             color: var(--text-dim);
-            font-size: 1.2rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--red);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+        }
+
+        @media (max-width: 600px) {
+            .page-content { padding: 16px; }
+            .movie-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
         }
     </style>
 </head>
@@ -772,27 +625,33 @@
         </div>
 
         <div class="nav-section-label">News Feed</div>
-        <button class="nav-item active" id="nav-browse" onclick="showBrowse()">
+        <a href="index.html" class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
             </svg>
             <span class="nav-label">Browse</span>
+        </a>
+        <button class="nav-item active">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span class="nav-label">Search</span>
         </button>
-        <button class="nav-item" onclick="">
+        <button class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
                 <polyline points="17 6 23 6 23 12" />
             </svg>
             <span class="nav-label">Trending</span>
         </button>
-        <button class="nav-item" onclick="">
+        <button class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path
-                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
             <span class="nav-label">Watchlist</span>
         </button>
-        <button class="nav-item" onclick="">
+        <button class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
                 <line x1="16" y1="2" x2="16" y2="6" />
@@ -820,16 +679,14 @@
         <div class="topbar">
             <div class="nav-arrows">
                 <button class="arrow-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                        stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m15 18-6-6 6-6" />
                     </svg>
-
+                </button>
             </div>
 
-            <div class="search-bar">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    stroke-linecap="round" stroke-linejoin="round">
+            <div class="topbar-search-bar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8" />
                     <path d="m21 21-4.3-4.3" />
                 </svg>
@@ -840,93 +697,86 @@
 
             <div class="topbar-right">
                 <button class="icon-btn" title="Notifications">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                         <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                     </svg>
                     <div class="notif-dot"></div>
                 </button>
-                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop"
-                    class="avatar" alt="Profile">
+                <div class="avatar">M</div>
             </div>
         </div>
 
         <!-- Page Content -->
         <div class="page-content" id="pageContent">
-    <div class="main-container">
-        <div class="section-header">
-            <h1 class="section-title">Results for <span id="searchTerm">...</span></h1>
-        </div>
 
-        <div class="filter-bar">
-            <!-- Genre Dropdown -->
-            <div class="dropdown-wrap">
-                <button class="dropdown-btn" onclick="toggleDropdown('genreDropdown')">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="4" y1="21" x2="4" y2="14" />
-                        <line x1="4" y1="10" x2="4" y2="3" />
-                        <line x1="12" y1="21" x2="12" y2="12" />
-                        <line x1="12" y1="8" x2="12" y2="3" />
-                        <line x1="20" y1="21" x2="20" y2="16" />
-                        <line x1="20" y1="12" x2="20" y2="3" />
-                        <line x1="2" y1="14" x2="6" y2="14" />
-                        <line x1="10" y1="8" x2="14" y2="8" />
-                        <line x1="18" y1="16" x2="22" y2="16" />
-                    </svg>
-                    <span class="dropdown-label" id="activeGenreLabel">All Categories</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m6 9 6 6 6-6" />
-                    </svg>
-                </button>
-                <div class="dropdown-content" id="genreDropdown">
-                    <!-- Genres built via JS -->
-                </div>
+            <div class="section-header">
+                <h1 class="section-title">Results for <span class="query-term" id="searchTerm">...</span></h1>
             </div>
 
-            <!-- Sort Dropdown -->
-            <div class="dropdown-wrap">
-                <button class="dropdown-btn" onclick="toggleDropdown('sortDropdown')">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m3 16 4 4 4-4" />
-                        <path d="M7 20V4" />
-                        <path d="m21 8-4-4-4 4" />
-                        <path d="M17 4v16" />
-                    </svg>
-                    <span class="dropdown-label" id="activeSortLabel">Most Popular</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m6 9 6 6 6-6" />
-                    </svg>
-                </button>
-                <div class="dropdown-content" id="sortDropdown">
-                    <div class="dropdown-item active" data-sort="download_count"
-                        onclick="selectSort('download_count', 'Most Popular')">Most Popular</div>
-                    <div class="dropdown-item" data-sort="rating" onclick="selectSort('rating', 'Top Rated')">Top Rated
+            <!-- Filters -->
+            <div class="filter-bar">
+                <!-- Genre Dropdown -->
+                <div class="dropdown-wrap">
+                    <button class="dropdown-btn" onclick="toggleDropdown('genreDropdown')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+                            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+                            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+                            <line x1="2" y1="14" x2="6" y2="14" /><line x1="10" y1="8" x2="14" y2="8" /><line x1="18" y1="16" x2="22" y2="16" />
+                        </svg>
+                        <span class="dropdown-label" id="activeGenreLabel">All Categories</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px;opacity:0.5;">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+                    <div class="dropdown-content" id="genreDropdown">
+                        <!-- Built by JS -->
                     </div>
-                    <div class="dropdown-item" data-sort="year" onclick="selectSort('year', 'Latest Release')">Latest
-                        Release</div>
-                    <div class="dropdown-item" data-sort="title" onclick="selectSort('title', 'Alphabetical')">
-                        Alphabetical</div>
+                </div>
+
+                <!-- Sort Dropdown -->
+                <div class="dropdown-wrap">
+                    <button class="dropdown-btn" onclick="toggleDropdown('sortDropdown')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m3 16 4 4 4-4" /><path d="M7 20V4" /><path d="m21 8-4-4-4 4" /><path d="M17 4v16" />
+                        </svg>
+                        <span class="dropdown-label" id="activeSortLabel">Most Popular</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px;opacity:0.5;">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+                    <div class="dropdown-content" id="sortDropdown">
+                        <button class="dropdown-item active" data-sort="download_count" onclick="selectSort('download_count','Most Popular')">Most Popular</button>
+                        <button class="dropdown-item" data-sort="rating" onclick="selectSort('rating','Top Rated')">Top Rated</button>
+                        <button class="dropdown-item" data-sort="year" onclick="selectSort('year','Latest Release')">Latest Release</button>
+                        <button class="dropdown-item" data-sort="title" onclick="selectSort('title','Alphabetical')">Alphabetical</button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div id="movieGrid" class="movie-grid"></div>
-
-        <div id="loading" class="loading-state" style="display:none;">
-            <div class="spinner"></div>
-            <p>Scanning the vaults...</p>
-        </div>
-    </div>
-
+            <div id="movieGrid" class="movie-grid">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Scanning the vaults...</p>
+                </div>
             </div>
-    </div>
+
+        </div><!-- end page-content -->
+    </div><!-- end main -->
 
     <script>
+        const API = (window.location.protocol === 'file:' || window.location.origin === 'null')
+            ? 'http://localhost:3000'
+            : window.location.origin;
+
+        const GENRES = ['Action', 'Adventure', 'Animation', 'Biography', 'Comedy', 'Crime',
+            'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror',
+            'Music', 'Mystery', 'Romance', 'Sci-Fi', 'Sport', 'Thriller', 'War', 'Western'];
+
+        let currentGenre = 'all';
+        let currentSort = 'download_count';
+        let initialQuery = new URLSearchParams(window.location.search).get('q') || '';
 
         // ===== SIDEBAR TOGGLE =====
         function toggleSidebar() {
@@ -941,20 +791,7 @@
             document.getElementById('theme-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
         }
 
-        const API = (window.location.protocol === 'file:' || window.location.origin === 'null')
-            ? 'http://localhost:3000'
-            : window.location.origin;
-
-        const TRACKERS = '&tr=udp://tracker.opentrackr.org:1337/announce';
-
-        const GENRES = ['Action', 'Adventure', 'Animation', 'Biography', 'Comedy', 'Crime',
-            'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror',
-            'Music', 'Mystery', 'Romance', 'Sci-Fi', 'Sport', 'Thriller', 'War', 'Western'];
-
-        let currentGenre = 'all';
-        let currentSort = 'download_count';
-        let initialQuery = new URLSearchParams(window.location.search).get('q') || '';
-
+        // ===== SAFE FETCH =====
         const safeFetch = async (endpoint) => {
             try {
                 const res = await fetch(`${API}/${endpoint}`);
@@ -969,7 +806,7 @@
                 const s = p.get('sort_by');
                 const order = (s === 'title') ? 'asc' : 'desc';
 
-                let params = new URLSearchParams({
+                const params = new URLSearchParams({
                     query_term: q,
                     genre: g === 'all' ? '' : (g || ''),
                     sort_by: s || 'download_count',
@@ -977,8 +814,8 @@
                     limit: 40
                 });
 
-                const res = await fetch(proxy + encodeURIComponent(yts + params.toString()));
-                const json = await res.json();
+                const res2 = await fetch(proxy + encodeURIComponent(yts + params.toString()));
+                const json = await res2.json();
                 if (!json.data || !json.data.movies) return [];
                 return json.data.movies.map(m => ({
                     id: m.id,
@@ -991,124 +828,21 @@
             }
         };
 
-        async function init() {
-            buildGenreChips();
-            if (!initialQuery) {
-                document.getElementById('movieGrid').innerHTML = '<div class="empty-state">What movie are you looking for today?</div>';
-                return;
-            }
-            document.getElementById('searchInput').value = initialQuery;
-            document.getElementById('searchTerm').textContent = `"${initialQuery}"`;
-            loadResults();
-        }
-
-        async function loadResults() {
-            const grid = document.getElementById('movieGrid');
-            const loader = document.getElementById('loading');
-            grid.innerHTML = '';
-            loader.style.display = 'block';
-
-            try {
-                const url = `search?q=${encodeURIComponent(initialQuery)}&genre=${currentGenre}&sort_by=${currentSort}`;
-                let data = await safeFetch(url);
-                
-                // --- FAIL-SAFE CLIENT-SIDE SORTING ---
-                if (data && data.length > 0) {
-                    data.sort((a, b) => {
-                        if (currentSort === 'rating') return b.rating - a.rating;
-                        if (currentSort === 'year') return b.year - a.year;
-                        if (currentSort === 'title') return a.title.localeCompare(b.title);
-                        // Default to download_count or just return original
-                        return 0;
-                    });
-                }
-                
-                renderGrid(data);
-            } catch (e) {
-                grid.innerHTML = '<div class="empty-state">Failed to load results.</div>';
-            } finally {
-                loader.style.display = 'none';
-            }
-        }
-
-        function renderGrid(movies) {
-            const grid = document.getElementById('movieGrid');
-            if (!movies || movies.length === 0) {
-                grid.innerHTML = '<div class="empty-state">No movies found. Try adjusting your filters!</div>';
-                return;
-            }
-            grid.innerHTML = movies.map(m => `
-                <div class="movie-card" onclick="window.location.href='movie.html?id=${m.id}'">
-                    <img src="${m.image}" alt="${m.title}" loading="lazy">
-                    <div class="card-info">
-                        <div class="card-title">${m.title}</div>
-                        <div class="card-meta">
-                            <span>${m.year}</span>
-                            <span class="rating-chip">★ ${m.rating}</span>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function buildGenreChips() {
-            const container = document.getElementById('genreDropdown');
-            container.innerHTML = '<div class="dropdown-item active" data-genre="all" onclick="selectGenre(\'all\', \'All Categories\')">All Categories</div>';
-            GENRES.forEach(g => {
-                const item = document.createElement('div');
-                item.className = 'dropdown-item';
-                item.textContent = g;
-                item.dataset.genre = g.toLowerCase();
-                item.onclick = () => selectGenre(g.toLowerCase(), g);
-                container.appendChild(item);
-            });
-        }
-
-        function toggleDropdown(id) {
-            const content = document.getElementById(id);
-            const isOpen = content.classList.contains('open');
-            document.querySelectorAll('.dropdown-content').forEach(c => c.classList.remove('open'));
-            if (!isOpen) content.classList.add('open');
-        }
-
-        function selectGenre(val, label) {
-            currentGenre = val;
-            document.getElementById('activeGenreLabel').textContent = label;
-            const items = document.querySelectorAll('#genreDropdown .dropdown-item');
-            items.forEach(i => {
-                i.classList.remove('active');
-                if (i.dataset.genre === val) i.classList.add('active');
-            });
-            document.getElementById('genreDropdown').classList.remove('open');
-            loadResults();
-        }
-
-        function selectSort(val, label) {
-            currentSort = val;
-            document.getElementById('activeSortLabel').textContent = label;
-            const items = document.querySelectorAll('#sortDropdown .dropdown-item');
-            items.forEach(i => {
-                i.classList.remove('active');
-                if (i.dataset.sort === val) i.classList.add('active');
-            });
-            document.getElementById('sortDropdown').classList.remove('open');
-            loadResults();
-        }
-
-        function doSearch() {
-            const q = document.getElementById('searchInput').value.trim();
-            if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
-        }
-
+        // ===== SUGGESTIONS =====
         let searchDebounce = null;
+
         async function handleSearchInput() {
             clearTimeout(searchDebounce);
             const q = document.getElementById('searchInput').value.trim();
             const suggestionsEl = document.getElementById('searchSuggestions');
             if (q.length < 2) { suggestionsEl.style.display = 'none'; return; }
             searchDebounce = setTimeout(async () => {
-                const data = await safeFetch(`suggestions?q=${encodeURIComponent(q)}`);
-                renderSuggestions(data);
+                try {
+                    const data = await safeFetch(`suggestions?q=${encodeURIComponent(q)}`);
+                    renderSuggestions(data);
+                } catch (e) {
+                    suggestionsEl.style.display = 'none';
+                }
             }, 300);
         }
 
@@ -1123,17 +857,142 @@
                     <div class="suggestion-info">
                         <div class="suggestion-title">${m.title}</div>
                         <span class="suggestion-meta">${m.year}</span>
-                        <img src="${m.small_image || m.image}" class="suggestion-img">
+                        <img src="${m.small_image || m.image}" class="suggestion-img" onerror="this.style.display='none'">
                     </div>
                 </div>
             `).join('');
             el.style.display = 'block';
         }
 
+        function doSearch() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
+        }
+
+        // Close suggestions on outside click
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('.dropdown-wrap')) document.querySelectorAll('.dropdown-content').forEach(c => c.classList.remove('open'));
-            if (!e.target.closest('.search-container')) document.getElementById('searchSuggestions').style.display = 'none';
+            if (!e.target.closest('.topbar-search-bar')) {
+                document.getElementById('searchSuggestions').style.display = 'none';
+            }
+            if (!e.target.closest('.dropdown-wrap')) {
+                document.querySelectorAll('.dropdown-content').forEach(c => c.classList.remove('open'));
+            }
         });
+
+        // ===== INIT =====
+        async function init() {
+            buildGenreChips();
+            if (!initialQuery) {
+                document.getElementById('movieGrid').innerHTML = '<div class="empty-state">What movie are you looking for today?</div>';
+                document.getElementById('searchTerm').textContent = '';
+                return;
+            }
+            document.getElementById('searchInput').value = initialQuery;
+            document.getElementById('searchTerm').textContent = `"${initialQuery}"`;
+            loadResults();
+        }
+
+        async function loadResults() {
+            const grid = document.getElementById('movieGrid');
+            grid.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Scanning the vaults...</p></div>';
+
+            try {
+                const url = `search?q=${encodeURIComponent(initialQuery)}&genre=${currentGenre}&sort_by=${currentSort}`;
+                let data = await safeFetch(url);
+
+                if (data && data.length > 0) {
+                    data.sort((a, b) => {
+                        if (currentSort === 'rating') return b.rating - a.rating;
+                        if (currentSort === 'year') return b.year - a.year;
+                        if (currentSort === 'title') return a.title.localeCompare(b.title);
+                        return 0;
+                    });
+                }
+
+                renderGrid(data);
+            } catch (e) {
+                grid.innerHTML = '<div class="empty-state">Failed to load results.</div>';
+            }
+        }
+
+        function renderGrid(movies) {
+            const grid = document.getElementById('movieGrid');
+            if (!movies || movies.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No movies found. Try adjusting your filters!</div>';
+                return;
+            }
+            grid.innerHTML = '';
+            movies.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                card.innerHTML = `
+                    <div class="poster-wrap">
+                        <img src="${m.image}" alt="${m.title}" loading="lazy" onerror="this.src='https://placehold.co/300x450/1e1f23/888?text=No+Poster'">
+                        <div class="card-play-overlay">
+                            <div class="play-circle">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <div class="card-title">${m.title}</div>
+                        <div class="card-meta">
+                            <span>${m.year}</span>
+                            <span class="meta-rating">IMDb ${m.rating || 'N/A'}</span>
+                        </div>
+                    </div>`;
+                card.onclick = () => window.location.href = `movie.html?id=${m.id}`;
+                grid.appendChild(card);
+            });
+        }
+
+        function buildGenreChips() {
+            const container = document.getElementById('genreDropdown');
+            container.innerHTML = '';
+
+            const allBtn = document.createElement('button');
+            allBtn.className = 'dropdown-item active';
+            allBtn.textContent = 'All Categories';
+            allBtn.dataset.genre = 'all';
+            allBtn.onclick = () => selectGenre('all', 'All Categories');
+            container.appendChild(allBtn);
+
+            GENRES.forEach(g => {
+                const btn = document.createElement('button');
+                btn.className = 'dropdown-item';
+                btn.textContent = g;
+                btn.dataset.genre = g.toLowerCase();
+                btn.onclick = () => selectGenre(g.toLowerCase(), g);
+                container.appendChild(btn);
+            });
+        }
+
+        function toggleDropdown(id) {
+            const content = document.getElementById(id);
+            const isOpen = content.classList.contains('open');
+            document.querySelectorAll('.dropdown-content').forEach(c => c.classList.remove('open'));
+            if (!isOpen) content.classList.add('open');
+        }
+
+        function selectGenre(val, label) {
+            currentGenre = val;
+            document.getElementById('activeGenreLabel').textContent = label;
+            document.querySelectorAll('#genreDropdown .dropdown-item').forEach(i => {
+                i.classList.toggle('active', i.dataset.genre === val);
+            });
+            document.getElementById('genreDropdown').classList.remove('open');
+            loadResults();
+        }
+
+        function selectSort(val, label) {
+            currentSort = val;
+            document.getElementById('activeSortLabel').textContent = label;
+            document.querySelectorAll('#sortDropdown .dropdown-item').forEach(i => {
+                i.classList.toggle('active', i.dataset.sort === val);
+            });
+            document.getElementById('sortDropdown').classList.remove('open');
+            loadResults();
+        }
 
         init();
     </script>
