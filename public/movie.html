@@ -1949,57 +1949,25 @@
         function switchQuality(hash) {
             if (!currentMovie) return;
             const currentTorrent = currentMovie.torrents.find(t => t.hash === hash);
+            const streamUrl = `${API}/stream?hash=${hash}&id=${currentMovie.id}`;
             const currentTime = mainVideo.currentTime;
             const isPreviewVisible = !document.getElementById('player-preview').classList.contains('hidden');
 
-            console.log('Fetching stream client-side via WebTorrent...');
+            console.log('Fetching stream from backend WebTorrent node...');
 
-            // WSS Trackers (already encoded in the magnet links, but WebTorrent handles it)
-            const magnetURI = currentTorrent.magnet;
-
-            // Destroy previous torrents if any to save resources
-            if (wtClient.torrents.length > 0) {
+            // Destroy frontend torrents just in case
+            if (wtClient && wtClient.torrents.length > 0) {
                 wtClient.torrents.forEach(t => t.destroy());
             }
 
-            wtClient.add(magnetURI, (torrent) => {
-                const file = torrent.files.find(f => {
-                    const name = f.name.toLowerCase();
-                    return name.endsWith('.mp4') || name.endsWith('.mkv') || name.endsWith('.avi') || name.endsWith('.webm');
-                });
-
-                if (!file) {
-                    document.getElementById('center-spinner').classList.remove('active');
-                    console.error('No playable file found in torrent.');
-                    return;
-                }
-
-                console.log(`Ready to stream: ${file.name} via WebTorrent`);
-
-                // Wait until the torrent is ready and downloading
-                torrent.on('download', (bytes) => {
-                    if (torrent.downloaded > 1024 * 512) { // Hide spinner after 512KB is buffered
-                        document.getElementById('center-spinner').classList.remove('active');
-                    }
-                });
-
-                // Wait for video metadata to initialize the Blob properly before skipping to current time
-                const onLoaded = () => {
-                    mainVideo.currentTime = currentTime;
-                    if (!isPreviewVisible) mainVideo.play();
-                    mainVideo.removeEventListener('loadedmetadata', onLoaded);
-                };
-                mainVideo.addEventListener('loadedmetadata', onLoaded);
-
-                // WebTorrent replaces the video src with a local Blob/URL natively
-                file.renderTo(mainVideo, {
-                    autoplay: !isPreviewVisible,
-                    controls: false
-                }, (err, elem) => {
-                    if (err) console.error('WebTorrent render error:', err);
-                    document.getElementById('center-spinner').classList.remove('active');
-                });
-            });
+            mainVideo.src = streamUrl;
+            mainVideo.load();
+            mainVideo.oncanplay = () => {
+                document.getElementById('center-spinner').classList.remove('active');
+                mainVideo.currentTime = currentTime;
+                if (!isPreviewVisible) mainVideo.play();
+                mainVideo.oncanplay = null;
+            };
         }
 
         // ===== SUBTITLES =====
