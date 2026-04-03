@@ -2,1288 +2,36 @@
 <html lang="en" data-theme="dark">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CineStream | Movie Details</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script>
+        (function () {
+            const theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                document.documentElement.classList.add('init-collapsed');
+            }
+            // Immediate Sidebar Sync
+            const params = new URLSearchParams(window.location.search);
+            const mType = params.get('type') || 'movie';
+            window.activeNavId = mType === 'tv' ? 'nav-tvshows' : 'nav-movies';
+        })();
+    </script>
+    <meta name="description" content="Watch movies on CineStream — the premium streaming platform." />
+    <meta name="referrer" content="origin" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
-        rel="stylesheet">
-    <!-- Native Player: No external library needed -->
-    <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
-    <style>
-        /* ===== THEME VARIABLES ===== */
-        :root {
-            --red: #b60502;
-            --red-hover: #c62828;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        [data-theme="dark"] {
-            --bg: #0f0f11;
-            --sidebar-bg: #0f0f11;
-            --card-bg: #141414;
-            --card-hover: #26272c;
-            --text: #f0f0f0;
-            --text-dim: #888a94;
-            --text-muted: #555760;
-            --border: rgba(255, 255, 255, 0.07);
-            --input-bg: rgba(255, 255, 255, 0.06);
-            --scrollbar: #2a2b30;
-        }
-
-        [data-theme="light"] {
-            --bg: #f2f2f2;
-            --sidebar-bg: #f2f2f2;
-            --card-bg: #eaeaea;
-            --card-hover: #f5f5f8;
-            --text: #111214;
-            --text-dim: #666872;
-            --text-muted: #aaaaB2;
-            --border: rgba(0, 0, 0, 0.08);
-            --input-bg: rgba(0, 0, 0, 0.05);
-            --scrollbar: #ddd;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-            transition: background 0.3s, color 0.3s;
-        }
-
-        /* ===== SCROLLBAR ===== */
-        ::-webkit-scrollbar {
-            width: 5px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--scrollbar);
-            border-radius: 10px;
-        }
-
-        /* ===== SIDEBAR ===== */
-        .sidebar {
-            width: 240px;
-            min-width: 240px;
-            background: var(--sidebar-bg);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            padding: 24px 16px;
-            gap: 8px;
-            overflow-y: auto;
-            z-index: 100;
-            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s;
-            position: relative;
-        }
-
-        .sidebar.collapsed {
-            width: 80px;
-            min-width: 80px;
-            padding: 24px 12px;
-        }
-
-        .logo {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.2rem;
-            font-weight: 800;
-            padding: 10px 10px 24px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            letter-spacing: -0.02em;
-        }
-
-        .logo-icon {
-            width: 30px;
-            height: 30px;
-            background: var(--red);
-            color: #fff;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.8rem;
-            font-weight: 900;
-            flex-shrink: 0;
-        }
-
-        .logo span {
-            color: var(--red);
-            text-transform: uppercase;
-            font-size: 0.85rem;
-            letter-spacing: 0.05em;
-            margin-left: 2px;
-        }
-
-        .nav-section-label {
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-muted);
-            padding: 8px 10px 4px;
-        }
-
-        .sidebar.collapsed .logo-text,
-        .sidebar.collapsed .nav-section-label,
-        .sidebar.collapsed .nav-label,
-        .sidebar.collapsed #theme-label {
-            display: none;
-        }
-
-        .sidebar.collapsed .nav-item {
-            justify-content: center;
-            padding: 12px;
-        }
-
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 14px;
-            border-radius: 12px;
-            cursor: pointer;
-            color: var(--text-dim);
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: var(--transition);
-            text-decoration: none;
-            border: none;
-            background: none;
-            width: 100%;
-            text-align: left;
-        }
-
-        .nav-item:hover {
-            background: var(--input-bg);
-            color: var(--text);
-        }
-
-        .nav-item.active {
-            background: var(--red);
-            color: #fff;
-        }
-
-        .sidebar-footer {
-            margin-top: auto;
-            padding-top: 16px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        /* Theme toggle */
-        .theme-toggle {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            color: var(--text-dim);
-            justify-content: space-between;
-        }
-
-        .toggle-track {
-            width: 36px;
-            height: 20px;
-            background: var(--input-bg);
-            border-radius: 20px;
-            position: relative;
-            border: 1px solid var(--border);
-            transition: var(--transition);
-        }
-
-        .toggle-thumb {
-            width: 14px;
-            height: 14px;
-            background: var(--red);
-            border-radius: 50%;
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            transition: var(--transition);
-        }
-
-        [data-theme="light"] .toggle-thumb {
-            transform: translateX(16px);
-        }
-
-        /* ===== RED THEMED SEARCH BAR ===== */
-        .search-bar {
-            flex: 1;
-            max-width: 600px;
-            background: #000;
-            border: 1px solid #ff4d4d;
-            border-radius: 50px;
-            padding: 12px 28px;
-            display: flex;
-            align-items: center;
-            gap: 18px;
-            position: relative;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 15px rgba(255, 0, 0, 0.1);
-        }
-
-        .search-bar:focus-within {
-            border-color: #ff0000;
-            box-shadow: 0 0 25px rgba(255, 0, 0, 0.2);
-            background: #050505;
-        }
-
-        .search-bar svg {
-            color: #ff0000;
-            stroke-width: 3;
-            opacity: 1;
-        }
-
-        .search-bar input {
-            background: none;
-            border: none;
-            color: #fff;
-            width: 100%;
-            font-size: 1rem;
-            outline: none;
-        }
-
-        .search-bar input::placeholder {
-            color: #666;
-        }
-
-        /* RED THEMED SEARCH SUGGESTIONS */
-        .search-results-dropdown {
-            position: absolute;
-            top: calc(100% + 12px);
-            left: 0;
-            right: 0;
-            background: #000;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 0, 0, 0.05);
-            border: 1px solid #ff4d4d;
-            z-index: 2000;
-            display: none;
-            padding: 15px 0;
-            max-height: 500px;
-            overflow-y: auto;
-            animation: dropdownFade 0.3s ease;
-        }
-
-        @keyframes dropdownFade {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .search-suggestion {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 10px 24px;
-            cursor: pointer;
-            transition: background 0.2s ease;
-        }
-
-        .search-suggestion:hover {
-            background: rgba(255, 0, 0, 0.1);
-        }
-
-        .suggestion-search-icon {
-            color: #ff4d4d;
-            width: 18px;
-            height: 18px;
-            flex-shrink: 0;
-        }
-
-        .suggestion-info {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .suggestion-title {
-            font-weight: 500;
-            font-size: 0.95rem;
-            color: #fff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .suggestion-img {
-            width: 32px;
-            height: 44px;
-            border-radius: 4px;
-            object-fit: cover;
-            background: #222;
-            flex-shrink: 0;
-        }
-
-        .suggestion-meta {
-            font-size: 0.8rem;
-            color: var(--text-dim);
-            margin-right: auto;
-            margin-left: 8px;
-        }
-        .main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 18px 32px;
-            border-bottom: 1px solid var(--border);
-            background: var(--sidebar-bg);
-            z-index: 5;
-            flex-shrink: 0;
-        }
-
-        .nav-arrows {
-            display: flex;
-            gap: 8px;
-        }
-
-        .arrow-btn {
-            width: 30px;
-            height: 30px;
-            border-radius: 50px;
-            border: 1px solid var(--border);
-            background: transparent;
-            color: var(--text-dim);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: var(--transition);
-        }
-
-        .arrow-btn:hover {
-            border-color: var(--text-muted);
-            color: var(--text);
-            background-color: var(--red);
-        }
-
-        .search-bar {
-            margin-left: auto;
-            margin-right: 20px;
-            width: 300px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: #0f0f11;
-            border: 1px solid white;
-            border-radius: 15px;
-            padding: 10px 20px;
-            transition: var(--transition);
-        }
-
-        .search-bar:focus-within {
-            border-color: var(--red);
-        }
-
-        .search-bar svg {
-            color: white;
-            opacity: 0.8;
-            flex-shrink: 0;
-        }
-
-        .search-bar input {
-            flex: 1;
-            background: none;
-            border: none;
-            outline: none;
-            color: white;
-            font-size: 0.9rem;
-            font-weight: 500;
-        }
-
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .icon-btn {
-            background: none;
-            border: none;
-            padding: 8px;
-            border-radius: 50%;
-            cursor: pointer;
-            color: var(--text-dim);
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: var(--transition);
-        }
-
-        .icon-btn:hover {
-            color: var(--text);
-            background: var(--input-bg);
-        }
-
-        .notif-dot {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            width: 6px;
-            height: 6px;
-            background: var(--red);
-            border-radius: 50%;
-            border: 2px solid var(--sidebar-bg);
-        }
-
-        .avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--red), #ff6b6b);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.85rem;
-            color: #fff;
-            cursor: pointer;
-        }
-
-        .page-content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 0;
-        }
-
-        /* DETAILS SPECIFIC */
-        .details-view {
-            padding: 0;
-            color: #fff;
-            animation: fadeIn 0.5s ease;
-            width: 100%;
-        }
-
-        .details-header {
-            width: 100%;
-            height: 420px;
-            position: relative;
-            overflow: hidden;
-
-        }
-
-        .details-header img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: blur(10px) brightness(0.3);
-            transform: scale(1.1);
-        }
-
-        .header-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to bottom, transparent 30%, var(--bg) 95%);
-        }
-
-        .details-layout {
-            display: grid;
-            grid-template-columns: 320px 1fr 280px;
-            gap: 48px;
-            align-items: start;
-            position: relative;
-            z-index: 10;
-            padding: 0 48px 80px;
-            margin-top: -180px;
-        }
-
-        .details-poster img {
-            width: 100%;
-            border-radius: 20px;
-            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .details-main {
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .details-name {
-            font-family: 'Outfit', sans-serif;
-            font-size: 3.8rem;
-            font-weight: 800;
-            line-height: 1.1;
-            margin: 0;
-            letter-spacing: -1px;
-        }
-
-        .details-genres {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .genre-pill {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--text-dim);
-            padding: 6px 18px;
-            border-radius: 50px;
-            font-size: 0.82rem;
-            font-weight: 600;
-        }
-
-        .details-stats {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .stat-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.8);
-        }
-
-        .stat-imdb {
-            background: #f5c518;
-            color: #000;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            font-weight: 900;
-        }
-
-        .details-summary {
-            font-size: 1.15rem;
-            line-height: 1.8;
-            color: rgba(255, 255, 255, 0.7);
-            max-width: 720px;
-        }
-
-        .details-btns {
-            display: flex;
-            gap: 16px;
-            margin-top: 10px;
-        }
-
-        .btn-trailer {
-            background: linear-gradient(135deg, var(--red), #ff4d4d);
-            color: #fff;
-            border: none;
-            padding: 16px 36px;
-            border-radius: 50px;
-            font-weight: 800;
-            font-size: 1rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            transition: var(--transition);
-            box-shadow: 0 10px 30px rgba(182, 5, 2, 0.3);
-        }
-
-        .btn-trailer:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 15px 40px rgba(182, 5, 2, 0.5);
-            filter: brightness(1.1);
-        }
-
-        .btn-watchlist {
-            background: transparent;
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            color: #fff;
-            padding: 16px 32px;
-            border-radius: 50px;
-            font-weight: 700;
-            font-size: 1rem;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .details-credits {
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .credit-group {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-
-        .credit-label {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: #fff;
-            margin-bottom: 8px;
-            display: block;
-        }
-
-        .credit-names {
-            font-size: 0.95rem;
-            color: var(--text-dim);
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* ===== INITIAL STREAM LOADER SPINNER ===== */
-        #player-status-spinner {
-            width: 44px;
-            height: 44px;
-            border: 3px solid rgba(255, 255, 255, 0.1);
-            border-top-color: #ff1a17;
-            border-radius: 50%;
-            animation: spin 0.85s linear infinite;
-            margin: 0 auto;
-        }
-
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        /* ===== CENTER BUFFER SPINNER ===== */
-        #center-spinner {
-            display: none;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            margin-top: -26px;
-            margin-left: -26px;
-            width: 52px;
-            height: 52px;
-            border: 4px solid rgba(255, 255, 255, 0.15);
-            border-top-color: #ff1a17;
-            border-radius: 50%;
-            animation: spin 0.75s linear infinite;
-            z-index: 400;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.25s ease;
-        }
-
-        #center-spinner.active:not(.preview-active-spinner-suppress) {
-            display: block;
-            opacity: 1;
-        }
-
-        /* ===== PLAYER POPUP ===== */
-        .player-modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(30px) saturate(180%);
-            -webkit-backdrop-filter: blur(30px) saturate(180%);
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        #vidstack-container {
-            width: 85%;
-            height: 80%;
-            background: #000;
-            border-radius: 24px;
-            overflow: hidden;
-            box-shadow: 0 50px 150px rgba(0, 0, 0, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            position: relative;
-        }
-
-        .player-close-btn {
-            position: absolute;
-            top: 24px;
-            right: 24px;
-            width: 44px;
-            height: 44px;
-            background: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #fff;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 1100;
-            transition: var(--transition);
-        }
-
-        .player-close-btn:hover {
-            background: var(--red);
-            border-color: var(--red);
-            transform: scale(1.1);
-        }
-
-        /* ===== CUSTOM OWN PLAYER STYLING ===== */
-        #custom-player {
-            width: 100%;
-            height: 100%;
-            background: #000;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #main-video {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-
-        .custom-controls {
-            position: absolute;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%) translateY(20px);
-            width: auto;
-            min-width: 650px;
-            height: 64px;
-            background: rgba(10, 10, 10, 0.75);
-            backdrop-filter: blur(25px) saturate(180%);
-            -webkit-backdrop-filter: blur(25px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 20px;
-            display: flex;
-            align-items: center;
-            padding: 0 15px;
-            opacity: 0;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            z-index: 100;
-            pointer-events: none;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.05);
-        }
-
-        #custom-player:not(.preview-active):hover .custom-controls,
-        #custom-player:not(.preview-active).controls-visible .custom-controls {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-            pointer-events: auto;
-        }
-
-        .control-group {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .player-btn {
-            background: none;
-            border: none;
-            color: #fff;
-            cursor: pointer;
-            width: 44px;
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            transition: background 0.2s ease, transform 0.1s ease;
-        }
-
-        .player-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-        }
-
-        .player-btn:active {
-            transform: scale(0.92);
-        }
-
-        .player-btn svg {
-            width: 22px;
-            height: 22px;
-        }
-
-        /* Progress Bar (Custom) */
-        .progress-container {
-            flex-grow: 1;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            margin: 0 15px;
-            position: relative;
-            cursor: pointer;
-        }
-
-        .progress-bg {
-            width: 100%;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 10px;
-            position: relative;
-            overflow: hidden;
-            transition: height 0.2s ease;
-        }
-
-        .progress-container:hover .progress-bg {
-            height: 10px;
-        }
-
-        .progress-bar {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #ff1a17, #b60502);
-            border-top-right-radius: 10px;
-            border-bottom-right-radius: 10px;
-        }
-
-        /* Volume Panel */
-        .volume-panel {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding-right: 5px;
-        }
-
-        .volume-slider {
-            width: 0;
-            height: 5px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-            overflow: hidden;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            opacity: 0;
-        }
-
-        .volume-panel:hover .volume-slider {
-            width: 80px;
-            opacity: 1;
-            margin-left: 5px;
-        }
-
-        .volume-bar {
-            height: 100%;
-            width: 100%;
-            background: #fff;
-        }
-
-        .time-display {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.9);
-            font-variant-numeric: tabular-nums;
-            margin: 0 5px;
-            min-width: 45px;
-            text-align: center;
-        }
-
-        #big-play-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 50;
-            cursor: pointer;
-            transition: all 0.4s ease;
-        }
-
-        #big-play-overlay svg {
-            width: 100px;
-            height: 100px;
-            color: #fff;
-            filter: drop-shadow(0 0 20px rgba(182, 5, 2, 0.6));
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        #big-play-overlay:hover svg {
-            transform: scale(1.15);
-            color: #ff1a17;
-        }
-
-        /* ===== PLAYER POPUP MENUS (Subtitles & Quality) ===== */
-        .settings-menu-container {
-            position: relative;
-        }
-
-        .popup-menu {
-            position: absolute;
-            bottom: calc(100% + 15px);
-            right: 50%;
-            transform: translateX(50%) translateY(10px);
-            background: rgba(15, 15, 15, 0.9);
-            backdrop-filter: blur(25px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            padding: 12px;
-            min-width: 140px;
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.2s ease;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 200;
-        }
-
-        .settings-menu-container.active .popup-menu {
-            opacity: 1;
-            visibility: visible;
-            transform: translateX(50%) translateY(0);
-        }
-
-        .menu-header {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: rgba(255, 255, 255, 0.5);
-            margin-bottom: 4px;
-            font-weight: 700;
-            text-align: center;
-        }
-
-        .menu-select {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #fff;
-            padding: 8px;
-            border-radius: 6px;
-            font-family: inherit;
-            font-size: 0.85rem;
-            outline: none;
-            width: 100%;
-        }
-
-        .menu-select option {
-            background: #111;
-        }
-
-        .menu-btn {
-            background: linear-gradient(90deg, #ff1a17, #b60502);
-            color: white;
-            border: none;
-            padding: 8px;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s;
-            font-size: 0.85rem;
-            width: 100%;
-        }
-
-        .menu-btn:hover {
-            opacity: 0.8;
-        }
-
-        .quality-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: white;
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            text-align: left;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .quality-btn:hover {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.3);
-            transform: scale(1.02);
-        }
-
-        .quality-btn.active {
-            background: rgba(255, 26, 23, 0.15);
-            border-color: #ff1a17;
-            color: #ff1a17;
-            box-shadow: 0 0 15px rgba(255, 26, 23, 0.2);
-        }
-
-        .quality-btn::after {
-            content: "→";
-            opacity: 0.3;
-            font-size: 0.8rem;
-            transition: 0.2s;
-        }
-
-        .quality-btn.active::after {
-            content: "✓";
-            opacity: 1;
-        }
-
-        /* Responsive Mobile Control Bar */
-        @media (max-width: 850px) {
-            .custom-controls {
-                min-width: 0;
-                width: 96%;
-                padding: 0 10px;
-                gap: 5px;
-            }
-
-            .volume-slider {
-                display: none !important;
-            }
-        }
-
-        #player-status {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            color: #fff;
-            background: #000;
-            transition: all 0.5s ease;
-            pointer-events: none;
-        }
-
-        #player-status.hidden {
-            opacity: 0;
-            visibility: hidden;
-        }
-
-        #player-status {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            color: #fff;
-            background: #000;
-            transition: all 0.5s ease;
-            pointer-events: none;
-        }
-
-        #player-status.hidden {
-            opacity: 0;
-            visibility: hidden;
-        }
-
-        .vjs-big-play-button {
-            background-color: var(--red) !important;
-            border: none !important;
-            border-radius: 50% !important;
-            z-index: 10 !important;
-        }
-
-        /* ===== PLAYER CONTROLS (POPUP) ===== */
-        .player-footer {
-            padding: 24px;
-            display: flex;
-            gap: 24px;
-            justify-content: center;
-            align-items: center;
-            background: rgba(10, 10, 12, 0.8);
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            width: 100%;
-        }
-
-        .quality-btn {
-            background: rgba(255, 255, 255, 0.08);
-            color: rgba(255, 255, 255, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 8px 18px;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 600;
-            transition: var(--transition);
-        }
-
-        /* ===== PLAYER PREVIEW (MODERN MINIMAL) ===== */
-        .player-preview {
-            position: absolute;
-            inset: 0;
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            background: #000;
-        }
-
-        .player-preview.hidden {
-            opacity: 0;
-            visibility: hidden;
-            transform: scale(1.1);
-            pointer-events: none;
-        }
-
-        .preview-bg {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-
-            transform: scale(1.2);
-        }
-
-        .player-preview-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.3);
-        }
-
-        .preview-play-btn {
-            position: relative;
-            z-index: 10;
-            width: 120px;
-            height: 120px;
-            background: none;
-            border: none;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.4));
-        }
-
-        .preview-play-btn:hover {
-            transform: scale(1.15);
-            color: var(--red);
-        }
-
-        .preview-play-btn svg.play-icon {
-            width: 100%;
-            height: 100%;
-        }
-
-        /* Spinner inside play btn */
-        .play-spinner {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            border: 4px solid rgba(255, 255, 255, 0.1);
-            border-top: 4px solid #fff;
-            border-radius: 50%;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            animation: spin 0.8s linear infinite;
-        }
-
-        .preview-play-btn.loading .play-spinner {
-            opacity: 1;
-        }
-
-        .preview-play-btn.loading svg.play-icon {
-            opacity: 0 !important;
-            transform: scale(0.6);
-            pointer-events: none;
-        }
-
-        .quality-btn:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
-        }
-
-        .quality-btn.active {
-            background: var(--red);
-            color: #fff;
-            border-color: var(--red);
-            box-shadow: 0 4px 15px rgba(182, 5, 2, 0.4);
-        }
-
-        .sub-section {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 6px 12px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .sub-select {
-            background: none;
-            border: none;
-            color: #fff;
-            font-size: 0.85rem;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .btn-sub {
-            background: var(--red);
-            color: #fff;
-            border: none;
-            padding: 6px 14px;
-            border-radius: 8px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-
-        .btn-sub:hover {
-            filter: brightness(1.1);
-            transform: translateY(-1px);
-        }
-
-        @media (max-width: 1000px) {
-            #video-wrap {
-                width: 95%;
-                height: 60%;
-            }
-        }
-    </style>
+        rel="stylesheet" />
+    <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="movie.css" />
 </head>
 
-<body>
+<body class="preload">
+
+    <!-- ===== SIDEBAR ===== -->
     <aside class="sidebar">
         <div class="logo">
             <div class="logo-icon">N</div>
@@ -1291,12 +39,22 @@
         </div>
 
         <div class="nav-section-label">News Feed</div>
-        <a href="index.html" class="nav-item active">
+        <a id="nav-movies" href="index.html" class="nav-item">
+            <script>if(window.activeNavId === 'nav-movies') document.getElementById('nav-movies').classList.add('active');</script>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
             </svg>
-            <span class="nav-label">Browse</span>
+            <span class="nav-label">Movies</span>
         </a>
+        <a id="nav-tvshows" href="tvshows.html" class="nav-item">
+            <script>if(window.activeNavId === 'nav-tvshows') document.getElementById('nav-tvshows').classList.add('active');</script>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
+                <polyline points="17 2 12 7 7 2" />
+            </svg>
+            <span class="nav-label">TV Shows</span>
+        </a>
+
         <button class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
@@ -1314,7 +72,7 @@
 
         <div class="sidebar-footer">
             <div class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
-                <span style="font-size:0.82rem; color: var(--text-dim);">
+                <span class="theme-label-wrap">
                     <span id="theme-label">Dark Mode</span>
                 </span>
                 <div class="toggle-track">
@@ -1324,7 +82,9 @@
         </div>
     </aside>
 
+    <!-- ===== MAIN ===== -->
     <div class="main">
+        <!-- Top Bar -->
         <div class="topbar">
             <div class="nav-arrows">
                 <button class="arrow-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
@@ -1342,15 +102,14 @@
                 </button>
             </div>
 
-            <div class="search-container" style="flex:1; max-width:600px; position:relative;">
-                <div class="search-bar">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                    </svg>
-                    <input id="searchInput" placeholder="Search movies..." onkeydown="if(event.key==='Enter') doSearch()" oninput="handleSearchInput()">
-                </div>
+            <div class="topbar-search-bar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input id="searchInput" placeholder="Search movies..." onkeydown="if(event.key==='Enter') doSearch()"
+                    oninput="handleSearchInput()" />
                 <div id="searchSuggestions" class="search-results-dropdown"></div>
             </div>
 
@@ -1367,23 +126,46 @@
             </div>
         </div>
 
+        <!-- Page Content -->
         <div class="page-content" id="pageContent">
             <div id="movieDetailsView" class="details-view">
-                <div class="details-header">
-                    <img id="det-backdrop" src="" alt="">
+
+                <!-- Backdrop Header -->
+                <div class="details-header skeleton" id="det-header-container">
+                    <img id="det-backdrop" class="det-backdrop" src="" alt="" />
                     <div class="header-overlay"></div>
                 </div>
 
+                <!-- Details Layout -->
                 <div class="details-layout">
-                    <div class="details-poster">
-                        <img id="det-poster" src="" alt="Poster">
+                    <!-- Poster -->
+                    <div class="details-poster skeleton det-poster-container" id="det-poster-container">
+                        <img id="det-poster" class="det-poster" src="" alt="Poster" />
                     </div>
 
+                    <!-- Info -->
                     <div class="details-main">
-                        <h1 id="det-title" class="details-name">Loading...</h1>
-                        <div id="det-genres" class="details-genres"></div>
+                        <h1 id="det-title" class="details-name skeleton skeleton-text"></h1>
+
+                        <div id="det-genres" class="details-genres">
+                            <span class="skeleton skeleton-text genre-skel-1"></span>
+                            <span class="skeleton skeleton-text genre-skel-2"></span>
+                        </div>
+
                         <div class="details-stats">
-                            <div class="stat-item"><span class="stat-imdb">IMDb</span> <span id="det-rating"></span>
+                            <div class="stat-item">
+                                <span class="stat-imdb">IMDb</span>
+                                <span id="det-rating" class="skeleton skeleton-text stat-skel-rating"></span>
+                            </div>
+                            <div class="stat-item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                                <span id="det-year" class="skeleton skeleton-text" style="width: 40px;"></span>
                             </div>
                             <div class="stat-item">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1391,687 +173,174 @@
                                     <circle cx="12" cy="12" r="10" />
                                     <polyline points="12 6 12 12 16 14" />
                                 </svg>
-                                <span id="det-runtime"></span>
+                                <span id="det-runtime" class="skeleton skeleton-text stat-skel-runtime"></span>
                             </div>
                         </div>
-                        <p id="det-summary" class="details-summary"></p>
 
+                        <div class="synopsis-wrap">
+                            <p id="det-summary" class="details-summary skeleton skeleton-text"></p>
+                            <button id="read-more-btn" class="read-more-btn" style="display: none;" onclick="toggleReadMore()">
+                                <span>Read More</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- TV Controls (Season/Episode Selectors) -->
+                        <div id="tv-controls" class="tv-controls" style="display:none;">
+                            <div class="tv-selector-header">
+                                <div class="tv-select-group">
+                                    <span class="tv-select-label">Season</span>
+                                    <div class="tv-select-custom" id="season-dropdown-wrap">
+                                        <button class="tv-select-btn" id="active-season-btn"
+                                            onclick="toggleTvDropdown(event)">
+                                            <span id="current-season-label">Season 1</span>
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="3">
+                                                <path d="m6 9 6 6 6-6" />
+                                            </svg>
+                                        </button>
+                                        <div class="tv-dropdown-list" id="season-list">
+                                            <!-- Seasons injected by JS -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tv-ep-count" id="tv-ep-count">0 Episodes</div>
+                            </div>
+                            <div class="episodes-grid" id="episodes-grid">
+                                <!-- Episodes injected by JS -->
+                            </div>
+                            <div id="see-more-container" class="see-more-wrap" style="display:none;">
+                                <button class="see-more-btn" onclick="toggleExpandEpisodes()">
+                                    <span>SEE MORE</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                        <path d="m6 9 6 6 6-6"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
                         <div class="details-btns">
-                            <button class="btn-trailer" id="det-play-btn">
-                                Watch Movie
-                                <div
-                                    style="background:rgba(255,255,255,0.2); width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; border:1px solid rgba(255,255,255,0.3);">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                </div>
-                            </button>
-                            <button class="btn-watchlist">To Watchlist +</button>
-                        </div>
-                    </div>
-
-                    <div class="details-credits">
-                        <div class="credit-group">
-                            <div style="flex:1">
-                                <span class="credit-label">Director</span>
-                                <p id="det-director" class="credit-names"></p>
-                            </div>
-                        </div>
-                        <div class="credit-group">
-                            <div style="flex:1">
-                                <span class="credit-label">Stars</span>
-                                <p id="det-stars" class="credit-names"></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===== PLAYER MODAL (POPUP) ===== -->
-    <div id="playerModal" class="player-modal">
-        <button class="player-close-btn" onclick="closePlayer()" title="Close Player">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-        </button>
-
-        <div id="video-wrap"
-            style="width: 85%; max-width: 1200px; border-radius: 24px; overflow: hidden; box-shadow: 0 50px 150px rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.1); position: relative; background: #000; display: flex; flex-direction: column;">
-            <div class="video-container" style="height: 600px; position: relative;">
-
-
-                <!-- CUSTOM OWN PLAYER -->
-                <div id="custom-player">
-                    <!-- PREVIEW LAYER (MINIMAL) -->
-                    <div id="player-preview" class="player-preview">
-                        <img id="preview-bg" class="preview-bg" src="" alt="">
-                        <div class="player-preview-overlay"></div>
-                        <button class="preview-play-btn" id="preview-play-btn" title="Start Movie">
-                            <div class="play-spinner"></div>
-                            <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">
-                                <path
-                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
-                                    transform="rotate(90 12 12)" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div id="big-play-overlay">
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M8 5v14l11-7z" />
-                        </svg>
-                    </div>
-                    <!-- Centered buffer spinner -->
-                    <div id="center-spinner"></div>
-                    <video id="main-video" crossorigin="anonymous" preload="auto">
-                        Your browser does not support the video tag.
-                    </video>
-
-                    <div class="custom-controls">
-                        <div class="control-group">
-                            <button class="player-btn" id="play-pause" title="Play/Pause">
-                                <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M8 5v14l11-7z" />
-                                </svg>
-                                <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" style="display:none">
-                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                </svg>
-                            </button>
-                            <button class="player-btn" id="seek-back" title="Back 10s">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M9 14L4 9l5-5" />
-                                    <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
-                                </svg>
-                                <span
-                                    style="position:absolute; font-size:8px; font-weight:800; margin-top:4px">10</span>
-                            </button>
-                            <button class="player-btn" id="seek-next" title="Forward 10s">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M15 14l5-5-5-5" />
-                                    <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13" />
-                                </svg>
-                                <span
-                                    style="position:absolute; font-size:8px; font-weight:800; margin-top:4px">10</span>
-                            </button>
-                        </div>
-
-                        <div class="time-display" id="current-time">0:00</div>
-
-                        <div class="progress-container" id="progress-container">
-                            <div class="progress-bg">
-                                <div class="progress-bar" id="progress-bar"></div>
-                            </div>
-                        </div>
-
-                        <div class="time-display" id="duration-display">0:00</div>
-
-                        <div class="control-group">
-                            <div class="volume-panel">
-                                <button class="player-btn" id="mute-btn">
-                                    <svg id="vol-on-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <button class="btn-trailer btn-play-primary" id="det-play-btn">
+                                <span class="btn-label">PLAY NOW</span>
+                                <div class="btn-play-icon-wrap btn-play-icon-primary">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" style="margin-left:2px">
                                         <path
-                                            d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+                                            d="M7 6c0-1.072 1.191-1.718 2.105-1.144l11.42 7.171c.855.538.855 1.748 0 2.286l-11.42 7.171C8.191 22.062 7 21.416 7 20.344V6z" />
                                     </svg>
-                                    <svg id="vol-off-icon" viewBox="0 0 24 24" fill="currentColor" style="display:none">
-                                        <path
-                                            d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
-                                    </svg>
-                                </button>
-                                <div class="volume-slider" id="volume-slider">
-                                    <div class="volume-bar" id="volume-indicator" style="width: 100%"></div>
                                 </div>
-                            </div>
-                            <div class="settings-menu-container" id="subtitles-container">
-                                <button class="player-btn" id="subtitles-toggle-btn" title="Subtitles">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="2" y="7" width="20" height="15" rx="2" />
-                                        <path d="M17 2l-5 5-5-5" />
-                                    </svg>
-                                </button>
-                                <div class="popup-menu" id="subtitles-menu">
-                                    <div class="menu-header">Subtitles</div>
-                                    <select id="subtitleLang" class="menu-select" onchange="loadSubtitles()">
-                                        <option value="" disabled selected>Select Language</option>
-                                        <option value="en">English</option>
-                                        <option value="es">Spanish</option>
-                                        <option value="fr">French</option>
-                                        <option value="de">German</option>
-                                        <option value="ar">عربي</option>
-                                        <option value="off">Off</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="settings-menu-container" id="quality-container">
-                                <button class="player-btn" id="quality-toggle-btn" title="Quality">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="3"></circle>
-                                        <path
-                                            d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z">
-                                        </path>
-                                    </svg>
-                                </button>
-                                <div class="popup-menu" id="quality-menu">
-                                    <div class="menu-header">Quality</div>
-                                    <div id="qualityBtns" style="display:flex; flex-direction:column; gap:5px;"></div>
-                                </div>
-                            </div>
-                            <button class="player-btn" id="pip-btn" title="Minimize to Miniplayer">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                    <path d="M15 3h6v6" /><path d="M9 21H3v-6" />
-                                    <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2" opacity="0.4" />
-                                    <rect x="9" y="9" width="12" height="12" rx="1.5" />
-                                </svg>
                             </button>
-                            <button class="player-btn" id="fullscreen-btn" title="Full Screen">
-                                <svg viewBox="0 0 24 24" fill="currentColor">
+
+                            <button id="det-trailer-btn" class="btn-trailer btn-trailer-secondary">
+                                <span class="btn-label">WATCH TRAILER</span>
+                                <div class="btn-play-icon-wrap btn-play-icon-secondary">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" style="margin-left:2px">
+                                        <path
+                                            d="M7 6c0-1.072 1.191-1.718 2.105-1.144l11.42 7.171c.855.538.855 1.748 0 2.286l-11.42 7.171C8.191 22.062 7 21.416 7 20.344V6z" />
+                                    </svg>
+                                </div>
+                            </button>
+
+                            <button class="btn-watchlist btn-watchlist-circle" title="Add to Watchlist">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path
-                                        d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+                                        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                                    <circle cx="18" cy="18" r="5" fill="#000" stroke="currentColor" />
+                                    <line x1="18" y1="16" x2="18" y2="20" stroke="white" stroke-width="2" />
+                                    <line x1="16" y1="18" x2="20" y2="18" stroke="white" stroke-width="2" />
                                 </svg>
                             </button>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
 
-    <script>
-        window.toggleSidebar = () => {
-            document.querySelector('.sidebar').classList.toggle('collapsed');
-        };
-
-        window.toggleTheme = () => {
-            const html = document.documentElement;
-            const isDark = html.getAttribute('data-theme') === 'dark';
-            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-            document.getElementById('theme-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
-        };
-
-        const mainVideo = document.getElementById('main-video');
-        const playBtn = document.getElementById('play-pause');
-        const bigPlay = document.getElementById('big-play-overlay');
-        const progress = document.getElementById('progress-bar');
-        const progressContainer = document.getElementById('progress-container');
-        const currentTimeEl = document.getElementById('current-time');
-        const durationEl = document.getElementById('duration-display');
-        const volBtn = document.getElementById('mute-btn');
-        const volSlider = document.getElementById('volume-slider');
-        const volIndicator = document.getElementById('volume-indicator');
-        const fullscreenBtn = document.getElementById('fullscreen-btn');
-        const pipBtn = document.getElementById('pip-btn');
-
-        pipBtn.onclick = () => {
-            if (document.pictureInPictureElement) {
-                document.exitPictureInPicture();
-            } else {
-                if (mainVideo.readyState >= 2) mainVideo.requestPictureInPicture();
-            }
-        };
-
-        const API = (window.location.protocol === 'file:' || window.location.origin === 'null')
-            ? 'http://localhost:3000'
-            : window.location.origin;
-
-        // --- STANDALONE FULL SERVERLESS FALLBACK UTILS ---
-        const TRACKERS = [
-            'wss://tracker.openwebtorrent.com',
-            'wss://tracker.btorrent.xyz',
-            'wss://tracker.fastcast.nz',
-            'wss://relay.webtorrent.info',
-            'udp://tracker.opentrackr.org:1337/announce',
-            'udp://open.tracker.cl:1337/announce',
-            'udp://tracker.openbittorrent.com:6969/announce',
-            'http://tracker.openbittorrent.com:80/announce',
-            'udp://exodus.desync.com:6969/announce',
-            'udp://tracker.torrent.eu.org:451/announce',
-            'udp://tracker.bitsearch.to:1337/announce',
-            'udp://tracker.cyberia.is:6969/announce',
-            'udp://tracker.dler.org:6969/announce'
-        ].map(tr => `&tr=${encodeURIComponent(tr)}`).join('');
-
-        const safeFetch = async (endpoint) => {
-            try {
-                const res = await fetch(`${API}/${endpoint}`);
-                if (res.ok) return await res.json();
-                throw new Error('Local API failed');
-            } catch (err) {
-                console.warn('Backend unavailable, using Cloud Fallback...');
-                const ytsMirror = 'https://yts.mx/api/v2/movie_details.json?movie_id=';
-                const proxy = 'https://api.allorigins.win/raw?url=';
-                const url = proxy + encodeURIComponent(ytsMirror + endpoint.split('=')[1] + '&with_cast=true');
-
-                const res = await fetch(url);
-                const json = await res.json();
-
-                if (json.data && json.data.movie) {
-                    const m = json.data.movie;
-                    return {
-                        id: m.id,
-                        imdb_code: m.imdb_code,
-                        title: m.title,
-                        year: m.year,
-                        rating: m.rating,
-                        runtime: m.runtime,
-                        genres: m.genres,
-                        summary: m.description_full || m.summary,
-                        image: m.large_cover_image || m.medium_cover_image,
-                        background: m.background_image,
-                        cast: (m.cast || []).map(c => ({ name: c.name, character: c.character_name, image: c.url_small_image })),
-                        torrents: (m.torrents || []).map(t => ({
-                            quality: t.quality,
-                            size: t.size,
-                            hash: t.hash,
-                            magnet: `magnet:?xt=urn:btih:${t.hash}${TRACKERS}`
-                        }))
-                    };
-                }
-                return json;
-            }
-        };
-
-        const wtClient = (typeof WebTorrent !== 'undefined') ? new WebTorrent() : null;
-        const urlParams = new URLSearchParams(window.location.search);
-        const movieId = urlParams.get('id');
-        let currentMovie = null;
-
-        // Improved Loader Logic
-        const hideLoader = () => {
-            document.getElementById('center-spinner').classList.remove('active');
-        };
-        const showLoader = (msg) => {
-            document.getElementById('center-spinner').classList.add('active');
-        };
-
-        async function init() {
-            if (!movieId) return;
-
-            // Player Events
-            let isDraggingProgress = false;
-
-            mainVideo.addEventListener('playing', () => {
-                document.getElementById('center-spinner').classList.remove('active');
-            });
-            mainVideo.addEventListener('waiting', () => {
-                document.getElementById('center-spinner').classList.add('active');
-            });
-            mainVideo.onerror = (e) => showLoader(`Playback Error: The stream encountered a glitch.`);
-
-            mainVideo.ontimeupdate = () => {
-                if (isDraggingProgress) return;
-                const pct = (mainVideo.currentTime / mainVideo.duration) * 100;
-                progress.style.width = `${pct}%`;
-                currentTimeEl.textContent = formatTime(mainVideo.currentTime);
-            };
-
-            mainVideo.onloadedmetadata = () => {
-                durationEl.textContent = formatTime(mainVideo.duration);
-            };
-
-            mainVideo.onplay = () => {
-                document.getElementById('play-icon').style.display = 'none';
-                document.getElementById('pause-icon').style.display = 'block';
-                bigPlay.style.opacity = '0';
-                setTimeout(() => bigPlay.style.display = 'none', 400);
-            };
-
-            mainVideo.onpause = () => {
-                document.getElementById('play-icon').style.display = 'block';
-                document.getElementById('pause-icon').style.display = 'none';
-            };
-
-            // Player Controls
-            playBtn.onclick = togglePlay;
-            bigPlay.onclick = togglePlay;
-            document.getElementById('seek-back').onclick = () => mainVideo.currentTime -= 10;
-            document.getElementById('seek-next').onclick = () => mainVideo.currentTime += 10;
-
-            // --- Smooth Dragging for Progress Bar ---
-            const updateProgressUI = (e) => {
-                if (!mainVideo.duration) return;
-                const rect = progressContainer.getBoundingClientRect();
-                let pos = (e.clientX - rect.left) / rect.width;
-                pos = Math.max(0, Math.min(1, pos));
-
-                if (progress) progress.style.width = `${pos * 100}%`;
-                if (currentTimeEl) currentTimeEl.textContent = formatTime(pos * mainVideo.duration);
-                return pos;
-            };
-
-            progressContainer.addEventListener('mousedown', (e) => {
-                isDraggingProgress = true;
-                updateProgressUI(e);
-            });
-
-            document.addEventListener('mousemove', (e) => {
-                if (isDraggingProgress) updateProgressUI(e);
-            });
-
-            document.addEventListener('mouseup', (e) => {
-                if (isDraggingProgress) {
-                    isDraggingProgress = false;
-                    const pos = updateProgressUI(e);
-                    if (pos !== undefined && mainVideo.duration) {
-                        mainVideo.currentTime = pos * mainVideo.duration;
-                    }
-                }
-            });
-
-            // --- Smooth Dragging for Volume Bar ---
-            let isDraggingVolume = false;
-
-            volBtn.onclick = () => {
-                mainVideo.muted = !mainVideo.muted;
-                updateVolumeUI();
-            };
-
-            const updateVolume = (e) => {
-                const rect = volSlider.getBoundingClientRect();
-                let val = (e.clientX - rect.left) / rect.width;
-                val = Math.max(0, Math.min(1, val));
-                mainVideo.volume = val;
-                mainVideo.muted = false;
-                updateVolumeUI();
-            };
-
-            volSlider.addEventListener('mousedown', (e) => {
-                isDraggingVolume = true;
-                updateVolume(e);
-            });
-
-            document.addEventListener('mousemove', (e) => {
-                if (isDraggingVolume) updateVolume(e);
-            });
-
-            document.addEventListener('mouseup', () => {
-                if (isDraggingVolume) isDraggingVolume = false;
-            });
-
-            fullscreenBtn.onclick = () => {
-                const player = document.getElementById('custom-player');
-                if (!document.fullscreenElement) {
-                    player.requestFullscreen();
-                } else {
-                    document.exitFullscreen();
-                }
-            };
-
-            // Toggle Menus
-            document.addEventListener('click', (e) => {
-                const isSubMenu = e.target.closest('#subtitles-container');
-                const isQualMenu = e.target.closest('#quality-container');
-
-                if (!isSubMenu) document.getElementById('subtitles-container').classList.remove('active');
-                if (!isQualMenu) document.getElementById('quality-container').classList.remove('active');
-            });
-
-            document.getElementById('subtitles-toggle-btn').onclick = (e) => {
-                e.stopPropagation();
-                document.getElementById('subtitles-container').classList.toggle('active');
-                document.getElementById('quality-container').classList.remove('active');
-            };
-
-            document.getElementById('quality-toggle-btn').onclick = (e) => {
-                e.stopPropagation();
-                document.getElementById('quality-container').classList.toggle('active');
-                document.getElementById('subtitles-container').classList.remove('active');
-            };
-
-            try {
-                const m = await safeFetch(`details?id=${movieId}`);
-                currentMovie = m;
-
-                document.title = `${m.title} | Adze.DESIGN`;
-                document.getElementById('det-title').textContent = m.title;
-                document.getElementById('det-rating').textContent = m.rating || 'N/A';
-                document.getElementById('det-runtime').textContent = m.runtime ? `${m.runtime} min` : 'N/A';
-                document.getElementById('det-summary').textContent = m.summary;
-                document.getElementById('det-poster').src = m.image;
-                document.getElementById('det-backdrop').src = m.background || m.image;
-                document.getElementById('det-genres').innerHTML = (m.genres || []).map(g => `<span class="genre-pill">${g}</span>`).join('');
-                document.getElementById('det-stars').textContent = (m.cast || []).slice(0, 3).map(c => c.name).join(' • ') || 'Various Artists';
-                document.getElementById('det-director').textContent = 'Top Director';
-
-                document.getElementById('det-play-btn').onclick = () => openPlayer(m);
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        function togglePlay() {
-            if (mainVideo.paused) mainVideo.play();
-            else mainVideo.pause();
-        }
-
-        function formatTime(s) {
-            const m = Math.floor(s / 60);
-            const sec = Math.floor(s % 60);
-            return `${m}:${sec < 10 ? '0' : ''}${sec}`;
-        }
-
-        function updateVolumeUI() {
-            const onIcon = document.getElementById('vol-on-icon');
-            const offIcon = document.getElementById('vol-off-icon');
-            if (mainVideo.muted || mainVideo.volume === 0) {
-                onIcon.style.display = 'none';
-                offIcon.style.display = 'block';
-                volIndicator.style.width = '0%';
-            } else {
-                onIcon.style.display = 'block';
-                offIcon.style.display = 'none';
-                volIndicator.style.width = `${mainVideo.volume * 100}%`;
-            }
-        }
-
-        async function openPlayer(movie) {
-            const modal = document.getElementById('playerModal');
-            const centerSpinner = document.getElementById('center-spinner');
-            modal.style.display = 'flex';
-            document.body.style.overflow = 'hidden';
-
-            // Reset Preview
-            const preview = document.getElementById('player-preview');
-            const playBtn = document.getElementById('preview-play-btn');
-            const playerWrap = document.getElementById('custom-player');
-
-            preview.classList.remove('hidden');
-            playBtn.classList.remove('loading');
-            playerWrap.classList.add('preview-active');
-
-            // Suppress the old center spinner while we use the button spinner
-            centerSpinner.classList.add('preview-active-spinner-suppress');
-
-            document.getElementById('preview-bg').src = movie.background || movie.image;
-
-            playBtn.onclick = () => {
-                playBtn.classList.add('loading');
-                mainVideo.play();
-
-                const onVideoStart = () => {
-                    preview.classList.add('hidden');
-                    playerWrap.classList.remove('preview-active');
-                    playBtn.classList.remove('loading');
-
-                    // Cleanup: Remove suppress class AND ensure spinner is hidden
-                    centerSpinner.classList.remove('preview-active-spinner-suppress');
-                    centerSpinner.classList.remove('active');
-
-                    mainVideo.removeEventListener('playing', onVideoStart);
-                    mainVideo.removeEventListener('timeupdate', onVideoStart);
-                };
-
-                mainVideo.addEventListener('playing', onVideoStart);
-                // Secondary check for time progression
-                mainVideo.addEventListener('timeupdate', function check() {
-                    if (mainVideo.currentTime > 0) {
-                        onVideoStart();
-                        mainVideo.removeEventListener('timeupdate', check);
-                    }
-                });
-            };
-
-            document.getElementById('center-spinner').classList.add('active');
-            bigPlay.style.display = 'flex';
-            bigPlay.style.opacity = '1';
-
-            if (!movie.torrents || movie.torrents.length === 0) {
-                showLoader('<p style="color:var(--red); font-weight:700">No torrents available.</p>');
-                return;
-            }
-
-            // Build Quality Buttons
-            const qContainer = document.getElementById('qualityBtns');
-            qContainer.innerHTML = '';
-            movie.torrents.forEach((t, i) => {
-                if (t.quality === '3D') return; // Skip 3D
-                const btn = document.createElement('button');
-                btn.className = 'quality-btn' + (i === 0 ? ' active' : '');
-                btn.innerHTML = `<span>${t.quality}</span> <span style="font-size:0.75rem; opacity:0.6">${t.size}</span>`;
-                btn.onclick = () => {
-                    document.querySelectorAll('.quality-btn').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    document.getElementById('center-spinner').classList.add('active');
-                    switchQuality(t.hash);
-                };
-                qContainer.appendChild(btn);
-            });
-
-            const firstValid = movie.torrents.find(t => t.quality !== '3D') || movie.torrents[0];
-            if (firstValid) switchQuality(firstValid.hash);
-        }
-
-        function switchQuality(hash) {
-            if (!currentMovie) return;
-            const currentTorrent = currentMovie.torrents.find(t => t.hash === hash);
-            const streamUrl = `${API}/stream?hash=${hash}&id=${currentMovie.id}`;
-            const currentTime = mainVideo.currentTime;
-            const isPreviewVisible = !document.getElementById('player-preview').classList.contains('hidden');
-
-            console.log('Fetching stream from backend WebTorrent node...');
-
-            // Destroy frontend torrents just in case
-            if (wtClient && wtClient.torrents.length > 0) {
-                wtClient.torrents.forEach(t => t.destroy());
-            }
-
-            mainVideo.src = streamUrl;
-            mainVideo.load();
-            mainVideo.oncanplay = () => {
-                document.getElementById('center-spinner').classList.remove('active');
-                mainVideo.currentTime = currentTime;
-                if (!isPreviewVisible) mainVideo.play();
-                mainVideo.oncanplay = null;
-            };
-        }
-
-        // ===== SUBTITLES =====
-        function clearSubtitles() {
-            const tracks = mainVideo.textTracks;
-            for (let i = tracks.length - 1; i >= 0; i--) {
-                tracks[i].mode = 'disabled';
-            }
-            // HTML5 doesn't easily allow removing remote tracks once added, but we can disable them.
-        }
-
-        async function loadSubtitles() {
-            const langSel = document.getElementById('subtitleLang');
-            const lang = langSel.value;
-            const langName = langSel.options[langSel.selectedIndex].text;
-
-            if (!currentMovie) return;
-
-            // Close the menu automatically
-            document.getElementById('subtitles-container').classList.remove('active');
-
-            // Disable existing tracks
-            for (let i = 0; i < mainVideo.textTracks.length; i++) {
-                mainVideo.textTracks[i].mode = 'disabled';
-            }
-
-            if (lang === 'off' || !lang) return;
-
-            const src = `${API}/subtitle?id=${encodeURIComponent(currentMovie.id)}&imdb_code=${encodeURIComponent(currentMovie.imdb_code || '')}&title=${encodeURIComponent(currentMovie.title)}&lang=${lang}`;
-
-            const track = document.createElement('track');
-            track.kind = 'subtitles';
-            track.label = langName;
-            track.srclang = lang;
-            track.src = src;
-            track.default = true;
-            mainVideo.appendChild(track);
-
-            setTimeout(() => {
-                for (let i = 0; i < mainVideo.textTracks.length; i++) {
-                    if (mainVideo.textTracks[i].label === langName) {
-                        mainVideo.textTracks[i].mode = 'showing';
-                    }
-                }
-            }, 500);
-        }
-
-        window.closePlayer = () => {
-            document.getElementById('playerModal').style.display = 'none';
-            document.body.style.overflow = '';
-            mainVideo.pause();
-            mainVideo.src = '';
-            clearSubtitles();
-            if (wtClient && wtClient.torrents.length > 0) {
-                wtClient.torrents.forEach(t => t.destroy());
-            }
-        };
-
-        window.onload = init;
-
-        // --- SEARCH GLOBAL ---
-        let searchDebounce = null;
-        async function handleSearchInput() {
-            clearTimeout(searchDebounce);
-            const q = document.getElementById('searchInput').value.trim();
-            const suggestionsEl = document.getElementById('searchSuggestions');
-            if (q.length < 2) { suggestionsEl.style.display = 'none'; return; }
-            searchDebounce = setTimeout(async () => {
-                const data = await safeFetch(`suggestions?q=${encodeURIComponent(q)}`);
-                renderSuggestions(data);
-            }, 300);
-        }
-
-        function renderSuggestions(list) {
-            const el = document.getElementById('searchSuggestions');
-            if (!list || list.length === 0) { el.style.display = 'none'; return; }
-            el.innerHTML = list.map(m => `
-                <div class="search-suggestion" onclick="viewSuggestion(${m.id})">
-                    <svg class="suggestion-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-                    </svg>
-                    <div class="suggestion-info">
-                        <div class="suggestion-title">${m.title}</div>
-                        <span class="suggestion-meta">${m.year}</span>
-                        <img src="${m.image}" class="suggestion-img">
+                <!-- Cast & Crew -->
+                <div class="details-extra">
+                    <div class="details-extra-inner">
+                        <div class="crew-row">
+                            <!-- Director -->
+                            <div class="crew-director">
+                                <div class="crew-label">Director</div>
+                                <div class="crew-avatar-wrap">
+                                    <img id="det-director-img" src="" alt="Director" style="display:none" />
+                                    <div class="crew-tooltip"><span id="det-director-name">—</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Cast -->
+                            <div class="crew-cast-section">
+                                <div class="crew-label crew-cast-label">Cast</div>
+                                <div class="crew-cast-scroller">
+                                    <button class="crew-cast-scroll-btn" onclick="scrollCast(-320)">❮</button>
+                                    <div id="det-cast-row" class="crew-cast-track">
+                                        <!-- Injected by JS -->
+                                    </div>
+                                    <button class="crew-cast-scroll-btn" onclick="scrollCast(320)">❯</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Similar Movies -->
+                        <div class="similar-movies-section" id="similar-section">
+                            <div class="crew-label similar-movies-label">More Like This</div>
+                            <div id="det-similar-row" class="movie-grid similar-movies-grid"></div>
+                            <button id="loadMoreSimBtn" class="load-more-btn" onclick="loadMoreSimilar()"
+                                style="margin-top:32px;display:none;">Load More</button>
+                        </div>
                     </div>
                 </div>
-            `).join('');
-            el.style.display = 'block';
-        }
 
-        function doSearch() {
-            const q = document.getElementById('searchInput').value.trim();
-            if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
-        }
+            </div>
+        </div>
 
-        function viewSuggestion(id) { window.location.href = `movie.html?id=${id}`; }
+        <!-- Player Modal -->
+        <div id="player-modal" class="player-modal">
+            <button class="player-close-btn" onclick="closePlayer()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
 
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.search-container')) {
-                document.getElementById('searchSuggestions').style.display = 'none';
-            }
-        });
-    </script>
+            <div id="video-wrap" class="video-wrap">
+                <div class="video-aspect">
+                    <!-- Layer 1: The Branded Introduction (The UI you see) -->
+                    <div id="player-intro-layer" class="player-intro-layer">
+                        <img id="player-backdrop" class="player-backdrop" src="" alt="" />
+                        <div class="player-glass-overlay"></div>
+                        <div class="player-content-zone">
+                            <div class="player-action-box" id="player-action-box">
+                                <div class="player-spinner" id="player-spinner"></div>
+                                <svg id="player-play-svg" width="80" height="80" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                                    <path d="M7 6.311c0-1.296 1.442-2.072 2.523-1.353l8.528 5.689c.951.634.951 2.012 0 2.646l-8.528 5.688C8.442 19.7 7 18.925 7 17.629V6.311z" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layer 2: The Click-Through Interaction (Invisible but clickable) -->
+                    <div id="player-interaction-layer" class="player-interaction-layer">
+                        <iframe id="movie-iframe" class="movie-iframe" src="" allowfullscreen="true"
+                            webkitallowfullscreen="true" mozallowfullscreen="true"
+                            allow="autoplay; encrypted-media; fullscreen *; picture-in-picture *; web-share *">
+                        </iframe>
+                    </div>
+
+                    <!-- Invisible Shield (only for fallback) -->
+                    <div id="iframe-shield" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="adshield.js"></script>
+    <script src="movie.js"></script>
+
 </body>
 
 </html>

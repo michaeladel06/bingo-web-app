@@ -1,0 +1,12 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+# 🚀 Catch-all redirect to our Express serverless function
+# This ensures /browse, /search, /details, etc. are all handled by the API.
+# Netlify will still serve physical files (like index.html or movie.css) from 'public' first.
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/server"
+  status = 200
