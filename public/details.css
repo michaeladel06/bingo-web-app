@@ -1455,11 +1455,46 @@
   width: 54px;
   height: 54px;
   border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
   padding: 0;
   flex-shrink: 0;
+}
+
+.btn-watchlist-circle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.btn-watchlist-circle:active { transform: scale(0.85); transition: all 0.1s; }
+
+.btn-watchlist-circle.active {
+  background: var(--red);
+  border-color: var(--red);
+  box-shadow: 0 0 20px rgba(182, 5, 2, 0.4);
+}
+
+.btn-watchlist-circle svg.ico-checked { display: none; }
+.btn-watchlist-circle.active svg.ico-default { display: none; }
+.btn-watchlist-circle.active svg.ico-checked { 
+  display: block; 
+  color: #fff;
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+
+@keyframes popIn {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 /* ===== SIMILAR MOVIES ===== */

@@ -142,29 +142,46 @@ async function handleSearchInput() {
 
 function renderSuggestions(list) {
   const el = document.getElementById("searchSuggestions");
-  if (!list || list.length === 0) {
+  const q = document.getElementById("searchInput").value.trim();
+  
+  if (!q) {
     el.style.display = "none";
     return;
   }
-  el.innerHTML = list
-    .map(
-      (m) => {
-        const url = m.type === "tv" ? `movie.html?id=${m.id}&type=tv` : `movie.html?id=${m.id}`;
-        return `
-                <div class="search-suggestion" onclick="window.location.href='${url}'">
-                    <svg class="suggestion-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-                    </svg>
-                    <div class="suggestion-info">
-                        <div class="suggestion-title">${m.title}</div>
-                        <span class="suggestion-meta">${m.year}${m.type === 'series' ? ' • Series' : ''}</span>
-                        <img src="${m.small_image || m.image}" class="suggestion-img" onerror="this.style.display='none'">
-                    </div>
-                </div>
-            `;
-      }
-    )
+
+  const directSearchHtml = `
+      <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-dim); flex-shrink: 0;">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <div class="suggestion-info">
+              <div class="suggestion-title">Search for "${q}"</div>
+          </div>
+      </div>
+  `;
+
+  if (!list || list.length === 0) {
+    el.innerHTML = directSearchHtml;
+    el.style.display = "block";
+    return;
+  }
+
+  const listHtml = list
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    .map((m) => {
+      const url = m.type === "tv" ? `series.html?id=${m.id}` : `movie.html?id=${m.id}`;
+      return `
+          <div class="search-suggestion" onclick="window.location.href='${url}'">
+              <div class="suggestion-info">
+                  <div class="suggestion-title">${m.title}</div>
+                  <span class="suggestion-meta">${m.year}${m.type === 'tv' ? ' • Series' : ' • Movie'}${m.rating ? ' • IMDb ' + m.rating : ''}</span>
+              </div>
+          </div>
+      `;
+    })
     .join("");
+
+  el.innerHTML = directSearchHtml + listHtml;
   el.style.display = "block";
 }
 
@@ -315,7 +332,7 @@ function renderGrid(movies) {
                     <div class="card-info">
                         <div class="card-title">${m.title}</div>
                         <div class="card-meta">
-                            <span>${m.year}${m.type === 'tv' ? ' • TV' : ''}</span>
+                            <span>${m.year}${m.type === 'tv' ? ' • Series' : ' • Movie'}</span>
                             <span class="meta-rating">IMDb ${m.rating || "N/A"}</span>
                         </div>
                     </div>`;

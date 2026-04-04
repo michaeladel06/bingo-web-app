@@ -1,10 +1,24 @@
 // ===== CONFIG & STATE =====
-const API = "http://localhost:3000"; // Local proxy
+const API =
+  window.location.protocol === "file:" || window.location.origin === "null"
+    ? "http://localhost:3000"
+    : window.location.origin;
 const TVMAZE_API = "https://api.tvmaze.com";
 let seriesPage = 0;
 let isSeriesLoading = false;
 let selectedGenre = "All";
 let sortBy = "rating"; // defaulted to Top Rated
+
+// Dynamically compute items per page = 15 rows × number of grid columns
+function getPageSize() {
+    const grid = document.getElementById("movieGrid");
+    if (!grid) return 60;
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    return cols * 15;
+}
+
+let seriesBuffer = []; // holds pre-fetched/filtered shows
+let seriesBufferPage = 0; // which TVMaze page we've fetched up to
 const genres = ["All", "Action", "Adventure", "Anime", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Medical", "Music", "Mystery", "Romance", "Sci-Fi", "Sports", "Supernatural", "Thriller", "War", "Western"];
 
 // Persistence & Helper logic
@@ -30,41 +44,41 @@ window.onclick = (e) => {
 };
 
 function toggleTheme() {
-  const html = document.documentElement;
-  const isDark = html.getAttribute("data-theme") === "dark";
-  const newTheme = isDark ? "light" : "dark";
-  html.setAttribute("data-theme", newTheme);
-  localStorage.setItem("theme", newTheme);
+    const html = document.documentElement;
+    const isDark = html.getAttribute("data-theme") === "dark";
+    const newTheme = isDark ? "light" : "dark";
+    html.setAttribute("data-theme", newTheme);
+    localStorage.setItem("theme", newTheme);
 
-  const label = document.getElementById("theme-label");
-  if (label) label.textContent = isDark ? "Light Mode" : "Dark Mode";
+    const label = document.getElementById("theme-label");
+    if (label) label.textContent = isDark ? "Light Mode" : "Dark Mode";
 
-  const track = document.getElementById("theme-track");
-  if (track) track.classList.toggle("active", newTheme === "light");
+    const track = document.getElementById("theme-track");
+    if (track) track.classList.toggle("active", newTheme === "light");
 }
 
 // ===== SAFE FETCH =====
 async function safeFetch(endpoint, options = {}) {
-  try {
-    const response = await fetch(`${API}/${endpoint}`, {
-      ...options,
-      headers: { ...options.headers, 'X-Requested-With': 'XMLHttpRequest' }
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
-  } catch (error) {
-    console.error(`Fetch error [${endpoint}]:`, error);
-    return null;
-  }
+    try {
+        const response = await fetch(`${API}/${endpoint}`, {
+            ...options,
+            headers: { ...options.headers, 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error(`Fetch error [${endpoint}]:`, error);
+        return null;
+    }
 }
 
 // ===== INIT =====
 document.addEventListener("DOMContentLoaded", () => {
-  // Restore Sidebar State
-  if (localStorage.getItem("sidebarCollapsed") === "true") {
-    document.querySelector(".sidebar").classList.add("collapsed");
-  }
-  document.documentElement.classList.remove("init-collapsed");
+    // Restore Sidebar State
+    if (localStorage.getItem("sidebarCollapsed") === "true") {
+        document.querySelector(".sidebar").classList.add("collapsed");
+    }
+    document.documentElement.classList.remove("init-collapsed");
 
     // Restore Theme State
     const savedTheme = localStorage.getItem("theme") || "dark";
@@ -87,14 +101,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initial Load
     loadSeries(true);
-    
-    // Infinite scroll
-    const container = document.querySelector(".main");
-    container.onscroll = () => {
-        if (container.scrollTop + container.clientHeight >= container.scrollHeight - 800) {
-            if (!isSeriesLoading) loadSeries(false);
-        }
-    };
+
+    // Load More button
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    if (loadMoreBtn) {
+        loadMoreBtn.onclick = () => loadSeries(false);
+    }
 });
 
 function renderGenreChips() {
@@ -117,73 +129,102 @@ window.selectSort = (s, label) => {
     sortBy = s;
     document.getElementById("activeSortLabel").textContent = label;
     document.getElementById("sortDropdown").classList.remove("open");
-    
+
     // Update active state in sort dropdown
     const items = document.querySelectorAll("#sortDropdown .dropdown-item");
     items.forEach(item => {
         item.classList.toggle("active", item.getAttribute("data-sort") === s);
     });
-    
+
     loadSeries(true);
 };
 
 async function loadSeries(reset = false) {
     if (isSeriesLoading) return;
     isSeriesLoading = true;
-    
+
+    const grid = document.getElementById("movieGrid");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+
     if (reset) {
         seriesPage = 0;
-        document.getElementById("movieGrid").innerHTML = "";
+        seriesBufferPage = 0;
+        seriesBuffer = [];
+        const pageSize = getPageSize();
+        grid.innerHTML = Array(pageSize).fill(`
+            <div class="movie-card" style="pointer-events: none;">
+                <div class="poster-wrap skeleton"></div>
+                <div class="card-info">
+                    <div class="card-title skeleton skeleton-text" style="width: 80%;"></div>
+                    <div class="card-title skeleton skeleton-text" style="width: 50%;"></div>
+                    <div class="card-meta" style="margin-top: 10px;">
+                        <span class="skeleton" style="height: 1rem; width: 40px;"></span>
+                        <span class="skeleton" style="height: 1rem; width: 60px; border-radius: 12px;"></span>
+                    </div>
+                </div>
+            </div>`).join("");
+        if (loadMoreBtn) loadMoreBtn.style.display = "none";
     }
 
     try {
-        const response = await fetch(`${TVMAZE_API}/shows?page=${seriesPage}`);
-        if (!response.ok) throw new Error("Failed to fetch");
-        let data = await response.json();
-        
-        if (data && data.length > 0) {
-            // Apply genre filter if not "All"
+        // Fill buffer until we have at least getPageSize() items
+        while (seriesBuffer.length < getPageSize() && seriesBufferPage <= 30) {
+            const response = await fetch(`${TVMAZE_API}/shows?page=${seriesBufferPage}`);
+            if (!response.ok) break;
+            let pageData = await response.json();
+            seriesBufferPage++;
+
+            // Apply genre filter
             if (selectedGenre !== "All") {
-                data = data.filter(show => show.genres && show.genres.includes(selectedGenre));
+                pageData = pageData.filter(show => show.genres && show.genres.includes(selectedGenre));
             }
+            seriesBuffer.push(...pageData);
+        }
 
-            // Apply sort logic
-            if (sortBy === "rating") {
-                data.sort((a, b) => (b.rating.average || 0) - (a.rating.average || 0));
-            } else if (sortBy === "year") {
-                data.sort((a, b) => {
-                    const yearA = a.premiered ? parseInt(a.premiered.split("-")[0]) : 0;
-                    const yearB = b.premiered ? parseInt(b.premiered.split("-")[0]) : 0;
-                    return yearB - yearA;
-                });
-            }
+        // Sort the entire buffer
+        if (sortBy === "rating") {
+            seriesBuffer.sort((a, b) => (b.rating?.average || 0) - (a.rating?.average || 0));
+        } else if (sortBy === "year") {
+            seriesBuffer.sort((a, b) => {
+                const yA = a.premiered ? parseInt(a.premiered.split("-")[0]) : 0;
+                const yB = b.premiered ? parseInt(b.premiered.split("-")[0]) : 0;
+                return yB - yA;
+            });
+        }
 
-            // If the grid is empty, auto-load next page
-            if (data.length < 5 && selectedGenre !== "All" && seriesPage < 20) {
-                renderSeriesGrid(data);
-                seriesPage++;
-                isSeriesLoading = false;
-                return loadSeries(false);
-            }
+        // Take the next getPageSize() items from the buffer
+        const page = seriesBuffer.splice(0, getPageSize());
 
-            renderSeriesGrid(data);
+        if (page.length > 0) {
+            if (reset) grid.innerHTML = "";
+            renderSeriesGrid(page);
             seriesPage++;
+
+            if (loadMoreBtn) {
+                loadMoreBtn.style.display = "block";
+            }
+        } else if (reset) {
+            grid.innerHTML = `<div class="empty-state">No series found in this category.</div>`;
+            if (loadMoreBtn) loadMoreBtn.style.display = "none";
+        } else {
+            if (loadMoreBtn) loadMoreBtn.style.display = "none";
         }
     } catch (e) {
         console.error("Series Load Error:", e);
     } finally {
         isSeriesLoading = false;
+        if (loadMoreBtn) loadMoreBtn.textContent = "Load More";
     }
 }
 
 function renderSeriesGrid(shows) {
     const grid = document.getElementById("movieGrid");
-    
+
     shows.forEach(show => {
         const card = document.createElement("div");
         card.className = "movie-card";
         card.onclick = () => window.location.href = `series.html?id=${show.id}`;
-        
+
         const rating = show.rating.average || "N/A";
         const year = show.premiered ? show.premiered.split("-")[0] : "N/A";
         const image = show.image ? show.image.medium : 'https://via.placeholder.com/210x295?text=No+Image';
@@ -218,8 +259,111 @@ function renderSeriesGrid(shows) {
     });
 }
 
-// Global search handles redirect to search.html
-function doSearch() {
-  const q = document.getElementById("searchInput").value.trim();
-  if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
+// ===== OPTIMIZED SEARCH SUGGESTIONS =====
+const searchCache = {};
+let searchDebounce = null;
+let searchController = null;
+
+async function handleSearchInput() {
+    clearTimeout(searchDebounce);
+    const q = document.getElementById("searchInput").value.trim();
+    const suggestionsEl = document.getElementById("searchSuggestions");
+
+    if (q.length < 2) {
+        if (suggestionsEl) suggestionsEl.style.display = "none";
+        return;
+    }
+
+    if (searchCache[q]) {
+        renderSuggestions(searchCache[q]);
+        return;
+    }
+
+    searchDebounce = setTimeout(async () => {
+        if (searchController) searchController.abort();
+        searchController = new AbortController();
+
+        try {
+            const moviePromise = fetch(`${API}/suggestions?q=${encodeURIComponent(q)}`, {
+                signal: searchController.signal,
+            }).then(res => res.ok ? res.json() : []);
+
+            const tvPromise = fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`, {
+                signal: searchController.signal,
+            }).then(res => res.ok ? res.json() : []);
+
+            const [movies, tvResults] = await Promise.all([moviePromise, tvPromise]);
+
+            const tvshows = tvResults.slice(0, 3).map(res => ({
+                id: res.show.id,
+                title: res.show.name,
+                year: res.show.premiered ? res.show.premiered.split("-")[0] : "N/A",
+                rating: res.show.rating?.average || 0,
+                type: "tv"
+            }));
+
+            const combined = [...(movies || []).slice(0, 3).map(m => ({ ...m, type: 'movie' })), ...tvshows];
+            searchCache[q] = combined;
+            renderSuggestions(combined);
+        } catch (err) {
+            if (err.name !== "AbortError") console.error("Search error:", err);
+        }
+    }, 300);
 }
+
+function renderSuggestions(list) {
+  const el = document.getElementById("searchSuggestions");
+  const q = document.getElementById("searchInput").value.trim();
+  
+  if (!q) {
+    el.style.display = "none";
+    return;
+  }
+
+  const directSearchHtml = `
+      <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-dim); flex-shrink: 0;">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <div class="suggestion-info">
+              <div class="suggestion-title">Search for "${q}"</div>
+          </div>
+      </div>
+  `;
+
+  if (!list || list.length === 0) {
+    el.innerHTML = directSearchHtml;
+    el.style.display = "block";
+    return;
+  }
+
+  const listHtml = list
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    .map((m) => {
+      const url = m.type === "tv" ? `series.html?id=${m.id}` : `movie.html?id=${m.id}`;
+      return `
+          <div class="search-suggestion" onclick="window.location.href='${url}'">
+              <div class="suggestion-info">
+                  <div class="suggestion-title">${m.title}</div>
+                  <span class="suggestion-meta">${m.year}${m.type === 'tv' ? ' • Series' : ' • Movie'}${m.rating ? ' • IMDb ' + m.rating : ''}</span>
+              </div>
+          </div>
+      `;
+    })
+    .join("");
+
+  el.innerHTML = directSearchHtml + listHtml;
+  el.style.display = "block";
+}
+
+window.viewSuggestion = (id, type) => {
+    window.location.href = type === 'tv' ? `series.html?id=${id}` : `movie.html?id=${id}`;
+};
+
+// Close suggestions on outside click
+document.addEventListener("click", (e) => {
+    const suggestionsEl = document.getElementById("searchSuggestions");
+    if (suggestionsEl && !e.target.closest(".search-bar-wrap")) {
+        suggestionsEl.style.display = "none";
+    }
+});

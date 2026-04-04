@@ -87,7 +87,7 @@ async function init() {
     if (!m) return;
     currentMovie = m;
 
-    document.title = `${m.title} | Adze.DESIGN`;
+    document.title = `${m.title} | Bingo`;
 
     // UI Mapping
     const titleEl = document.getElementById("det-title");
@@ -163,9 +163,7 @@ async function init() {
     const simRow = document.getElementById("det-similar-row");
     if (simSection && simRow && m.similar && m.similar.length > 0) {
         simSection.style.display = "block";
-        simRow.innerHTML = m.similar.slice(0, 4).map(s => renderSimCard(s)).join("");
-        const loadMoreBtn = document.getElementById("loadMoreSimBtn");
-        if (loadMoreBtn) loadMoreBtn.style.display = m.similar.length > 4 ? "block" : "none";
+        simRow.innerHTML = m.similar.slice(0, 8).map(s => renderSimCard(s)).join("");
     } else if (simSection) {
         simSection.style.display = "none";
     }
@@ -177,6 +175,10 @@ async function init() {
         trailerBtn.style.display = "flex";
         trailerBtn.onclick = () => openTrailer(m.yt_trailer_code);
     }
+
+    const watchBtn = document.querySelector(".btn-watchlist");
+    if (watchBtn) watchBtn.onclick = () => toggleWatchlist();
+    updateWatchlistBtn();
 }
 
 function renderSimCard(s) {
@@ -217,6 +219,15 @@ window.loadMoreSimilar = () => {
 
 // Player Logic
 let playerStarted = false;
+let watchTimer = null;
+
+function trackWatchTime() {
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = setInterval(() => {
+        let mins = parseInt(localStorage.getItem("totalWatchedMinutes") || "0");
+        localStorage.setItem("totalWatchedMinutes", mins + 1);
+    }, 60000); // Check every minute
+}
 
 function startPlayback() {
     if (playerStarted) return;
@@ -241,6 +252,7 @@ function startPlayback() {
         setTimeout(() => spin.style.display = "none", 1200);
     }
     if (iframe) iframe.style.opacity = "1";
+    trackWatchTime();
 }
 
 async function openPlayer(movie) {
@@ -307,6 +319,8 @@ async function openPlayer(movie) {
 }
 
 window.closePlayer = () => {
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = null;
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     modal.style.display = "none";
@@ -373,20 +387,148 @@ window.handleSearchInput = async () => {
         }))
     ];
 
-    suggestionsEl.innerHTML = combined.map(m => `
+    const searchDirectHtml = `
+      <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-dim); flex-shrink: 0;">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <div class="suggestion-info">
+              <div class="suggestion-title">Search for "${q}"</div>
+          </div>
+      </div>
+    `;
+
+    const listHtml = combined
+        .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+        .map(m => `
         <div class="search-suggestion" onclick="viewSuggestion('${m.id}', '${m.type}')">
             <div class="suggestion-info">
                 <div class="suggestion-title">${m.title}</div>
-                <span class="suggestion-meta">${m.year} ${m.type === 'series' ? '• Series' : ''}</span>
-                <img src="${m.image}" class="suggestion-img">
+                <span class="suggestion-meta">${m.year} ${m.type === 'series' ? '• Series' : ''}${m.rating ? ' • IMDb ' + m.rating : ''}</span>
             </div>
         </div>`).join("");
-    suggestionsEl.style.display = combined.length ? "block" : "none";
+
+    suggestionsEl.innerHTML = searchDirectHtml + listHtml;
+    suggestionsEl.style.display = "block";
 };
 
 window.viewSuggestion = (id, type) => {
     window.location.href = type === 'series' ? `series.html?id=${id}` : `movie.html?id=${id}`;
 };
+
+// --- WATCHLIST ---
+window.toggleWatchlist = () => {
+    if (!currentMovie) return;
+    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    const idx = list.findIndex(i => i.id == currentMovie.id && i.type === 'movie');
+    if (idx > -1) {
+        // Already saved — remove immediately
+        list.splice(idx, 1);
+        localStorage.setItem("watchlist", JSON.stringify(list));
+        updateWatchlistBtn();
+    } else {
+        // Not saved yet — show comment modal
+        openCommentModal({
+            id: currentMovie.id,
+            type: 'movie',
+            title: currentMovie.title,
+            image: currentMovie.image,
+            year: currentMovie.year,
+            rating: currentMovie.rating
+        });
+    }
+};
+
+// ===== COMMENT MODAL =====
+let _pendingWatchlistItem = null;
+
+function openCommentModal(item) {
+    _pendingWatchlistItem = item;
+    const modal = document.getElementById("commentModal");
+    if (!modal) return;
+    document.getElementById("cmTitle").textContent = item.title;
+    document.getElementById("cmMeta").textContent = `${item.year || ''} • ${item.type === 'tv' ? 'Series' : 'Movie'}${item.rating ? ' • IMDb ' + item.rating : ''}`;
+    document.getElementById("cmNote").value = '';
+    modal.style.display = "flex";
+    setTimeout(() => document.getElementById("cmNote").focus(), 100);
+}
+
+window.cancelCommentModal = () => {
+    document.getElementById("commentModal").style.display = "none";
+    _pendingWatchlistItem = null;
+};
+
+window.confirmCommentModal = () => {
+    if (!_pendingWatchlistItem) return;
+    const note = document.getElementById("cmNote").value.trim();
+    const item = { ..._pendingWatchlistItem, note: note || '' };
+    
+    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    
+    // Safety check again before pushing
+    const exists = list.some(i => i.id == item.id && i.type === item.type);
+    if (!exists) {
+        list.push(item);
+        localStorage.setItem("watchlist", JSON.stringify(list));
+    }
+    
+    document.getElementById("commentModal").style.display = "none";
+    _pendingWatchlistItem = null;
+    updateWatchlistBtn();
+    animateToWatchlist();
+};
+
+function animateToWatchlist() {
+    const poster = document.getElementById("det-poster");
+    const target = document.getElementById("nav-watchlist");
+    if (!poster || !target) return;
+
+    const rect = poster.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+
+    const clone = poster.cloneNode(true);
+    clone.className = "fly-item";
+    
+    // Initial position matching the actual poster
+    Object.assign(clone.style, {
+        top: rect.top + "px",
+        left: rect.left + "px",
+        width: rect.width + "px",
+        height: rect.height + "px",
+        opacity: "1",
+        transform: "none",
+        transition: "all 0.6s cubic-bezier(0.4, 0, 0, 1)"
+    });
+    
+    document.body.appendChild(clone);
+
+    // Force reflow
+    clone.offsetHeight;
+
+    // Direct Fly to Sidebar (Faster)
+    Object.assign(clone.style, {
+        top: (targetRect.top + targetRect.height / 2 - 20) + "px",
+        left: (targetRect.left + targetRect.width / 2 - 15) + "px",
+        width: "30px",
+        height: "45px",
+        opacity: "0.2",
+        transform: "rotate(25deg) scale(0.1)"
+    });
+
+    setTimeout(() => {
+        clone.remove();
+        target.classList.add("watchlist-ping");
+        setTimeout(() => target.classList.remove("watchlist-ping"), 600);
+    }, 600); // Match 0.6s
+}
+
+function updateWatchlistBtn() {
+    const btn = document.querySelector(".btn-watchlist");
+    if (!btn || !currentMovie) return;
+    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    const exists = list.some(i => i.id == currentMovie.id && i.type === 'movie');
+    btn.classList.toggle("active", exists);
+}
 
 window.doSearch = () => {
     const q = document.getElementById("searchInput").value.trim();

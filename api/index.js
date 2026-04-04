@@ -202,14 +202,30 @@ app.get('/details', async (req, res) => {
         if (!movie) return res.status(404).json({ error: 'Movie not found' });
 
         let similarMovies = [];
-        if (suggRes && suggRes.data && suggRes.data.data && suggRes.data.data.movies) {
+        if (suggRes && suggRes.data?.data?.movies) {
             similarMovies = suggRes.data.data.movies.map(m => ({
-                id: m.id,
-                title: m.title,
-                year: m.year,
-                rating: m.rating,
-                image: m.medium_cover_image
+                id: m.id, title: m.title, year: m.year, rating: m.rating, image: m.medium_cover_image
             }));
+        }
+
+        // 🚀 ENRICH SIMILAR: If we have less than 8, supplement with genre-based results (randomized for variety)
+        if (similarMovies.length < 8 && movie.genres && movie.genres.length > 0) {
+            try {
+                const randomGenre = movie.genres[0];
+                const randomPage = Math.floor(Math.random() * 8) + 1; // Variety
+                const enrichmentRes = await apiFetch(`list_movies.json?genre=${encodeURIComponent(randomGenre)}&limit=20&page=${randomPage}&sort_by=seeds`);
+                const enrichmentList = enrichmentRes.data?.data?.movies || [];
+                
+                enrichmentList.forEach(m => {
+                    if (similarMovies.length < 8 && m.id !== movie.id && !similarMovies.some(s => s.id === m.id)) {
+                        similarMovies.push({
+                            id: m.id, title: m.title, year: m.year, rating: m.rating, image: m.medium_cover_image
+                        });
+                    }
+                });
+            } catch (e) {
+                console.warn('[Server] Enrichment failed:', e.message);
+            }
         }
 
         let directorData = { name: movie.director || 'Director Unknown', image: null };

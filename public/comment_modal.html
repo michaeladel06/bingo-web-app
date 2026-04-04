@@ -1,0 +1,60 @@
+<!-- Comment Modal – shared across all pages -->
+<div id="commentModal" style="
+    display: none;
+    position: fixed; inset: 0; z-index: 99999;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+">
+    <div style="
+        background: #1a1a1d;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 28px;
+        padding: 36px;
+        width: min(480px, 92vw);
+        box-shadow: 0 40px 100px rgba(0,0,0,0.7);
+        animation: modalPop 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    ">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px;">
+            <img id="cmPoster" src="" style="width:56px;height:80px;object-fit:cover;border-radius:10px;flex-shrink:0;">
+            <div>
+                <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--red);margin-bottom:4px;">Adding to Watchlist</div>
+                <div id="cmTitle" style="font-family:'Outfit',sans-serif;font-size:1.15rem;font-weight:800;color:#fff;line-height:1.2;"></div>
+                <div id="cmMeta" style="font-size:0.78rem;color:var(--text-dim);margin-top:3px;"></div>
+            </div>
+        </div>
+
+        <label style="font-size:0.82rem;font-weight:600;color:var(--text-dim);display:block;margin-bottom:8px;">Your note (optional)</label>
+        <textarea id="cmNote" placeholder="Why do you want to watch this? Quick thoughts..." rows="3" style="
+            width:100%; background:#111; border:1.5px solid rgba(255,255,255,0.1);
+            border-radius:14px; color:#fff; padding:14px 16px;
+            font-family:'Inter',sans-serif; font-size:0.9rem;
+            resize:none; outline:none; transition:.2s;
+            box-sizing:border-box;
+        " onfocus="this.style.borderColor='var(--red)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'"></textarea>
+
+        <div style="display:flex;gap:10px;margin-top:18px;">
+            <button onclick="cancelCommentModal()" style="
+                flex:1; padding:12px; border-radius:14px;
+                background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08);
+                color:var(--text-dim); font-weight:600; cursor:pointer; font-size:0.9rem;
+                transition:.2s;
+            " onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">Cancel</button>
+            <button onclick="confirmCommentModal()" style="
+                flex:2; padding:12px; border-radius:14px;
+                background:var(--red); border:none;
+                color:#fff; font-weight:700; cursor:pointer; font-size:0.9rem;
+                transition:.2s;
+            " onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+                ➕ Add to Watchlist
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes modalPop {
+    from { transform: scale(0.88); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+}
+</style>

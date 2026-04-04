@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movies | Bingo</title>
+    <script>
+        (function () {
+            const theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                document.documentElement.classList.add('init-collapsed');
+            }
+            window.activeNavId = 'nav-movies';
+        })();
+    </script>
+    <meta name="description" content="Stream any movie instantly with CineStream — valid and ad-free experience.">
+    <!-- Required for Ad-Free Plays (from vidsrc.me) -->
+    <meta name="referrer" content="origin" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="shared.css">
+    <link rel="stylesheet" href="index.css">
+</head>
+
+<body class="preload movie-browse-page">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">B</div>
+            <span class="logo-text">Bingo</span>
+        </div>
+
+        <div class="nav-section" style="padding: 0 16px;">
+            <div class="nav-section-label">News Feed</div>
+            <a id="nav-browse" href="index.html" class="nav-item">
+                <script>if(window.activeNavId === 'nav-browse') document.getElementById('nav-browse').classList.add('active');</script>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2 5.6-5.6 2 2-5.6 5.6-2z"/></svg>
+                <span class="nav-label">Browse</span>
+            </a>
+            <a id="nav-movies" href="movie_browse.html" class="nav-item">
+                <script>if(window.activeNavId === 'nav-movies') document.getElementById('nav-movies').classList.add('active');</script>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.82 2H4.18C2.97 2 2 2.97 2 4.18v15.64C2 21.03 2.97 22 4.18 22h15.64c1.21 0 2.18-.97 2.18-2.18V4.18C22 2.97 21.03 2 19.82 2z"/><path d="M7 2v20"/><path d="M17 2v20"/><path d="M2 7h5"/><path d="M2 17h5"/><path d="M17 17h5"/><path d="M17 7h5"/><path d="M7 12h10"/></svg>
+                <span class="nav-label">Movies</span>
+            </a>
+            <a id="nav-series" href="series_browse.html" class="nav-item">
+                <script>if(window.activeNavId === 'nav-series') document.getElementById('nav-series').classList.add('active');</script>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><path d="m17 2-5 5-5-5"/></svg>
+                <span class="nav-label">Series</span>
+            </a>
+            <a id="nav-videos" href="#" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+                <span class="nav-label">Your Videos</span>
+            </a>
+            <a id="nav-watchlist" href="watchlist.html" class="nav-item">
+                <script>if(window.activeNavId === 'nav-watchlist') document.getElementById('nav-watchlist').classList.add('active');</script>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+                <span class="nav-label">Playlist</span>
+            </a>
+        </div>
+
+            <div class="nav-section following-section">
+                <div class="nav-section-label">Following</div>
+                <div class="following-list" id="followingList">
+                    <div class="following-user">
+                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop" class="following-avatar" alt="">
+                        <span class="following-user-name">Ikako.t</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="opacity: 0.5;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.59 16.11a6 6 0 0 1 6.82 0"/><line x1="12" y1="20" x2="12" y2="20"/></svg>
+                    </div>
+                    <div class="following-user">
+                        <img src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=100&h=100&fit=crop" class="following-avatar" alt="">
+                        <span class="following-user-name">Nick.B</span>
+                        <span class="status-dot"></span>
+                    </div>
+                    <div class="following-user">
+                        <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop" class="following-avatar" alt="">
+                        <span class="following-user-name">Vika.J</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="opacity: 0.5;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.59 16.11a6 6 0 0 1 6.82 0"/><line x1="12" y1="20" x2="12" y2="20"/></svg>
+                    </div>
+                    <div class="following-user">
+                        <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop" class="following-avatar" alt="">
+                        <span class="following-user-name">Alesanda.B</span>
+                        <span class="status-dot"></span>
+                    </div>
+                </div>
+                <div class="following-user load-more-item" onclick="expandFollowing()">
+                    <div class="following-avatar" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                    <span class="following-user-name">Load more</span>
+                </div>
+            </div>
+
+        <div class="sidebar-footer">
+            <button class="nav-item logout-btn" onclick="window.location.href='index.html'" style="margin-top: 0; color: var(--text-dim);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--red);"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span class="nav-label">Log Out</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main">
+        <!-- Top Bar -->
+        <div class="unified-top-bar">
+            <div class="topbar-left">
+                <button class="arrow-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m15 18-6-6 6-6" />
+                    </svg>
+                </button>
+            </div>
+            <div class="topbar-center">
+                <div class="search-bar-wrap">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <input id="searchInput" placeholder="Search everything..." onkeydown="if(event.key==='Enter') doSearch()"
+                        oninput="handleSearchInput()">
+                    <div id="searchSuggestions" class="search-results-dropdown"></div>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sun-icon"><circle cx="12" cy="12" r="5"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg>
+                </button>
+                <button class="notif-btn">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                    <div class="notif-dot"></div>
+                </button>
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop"
+                    class="user-avatar-top" alt="Profile" onclick="window.location.href='watchlist.html'">
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="page-content" id="pageContent">
+
+            <!-- Results Section -->
+            <div id="resultsSection">
+                <!-- Unified Header & Filters -->
+                <div class="filter-bar"
+                    style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+                    <div class="section-title" style="margin-bottom: 0;">
+                        <span class="section-dot"></span>
+                        <span id="sectionLabel">Movies</span>
+                    </div>
+
+                    <div style="display: flex; gap: 12px;">
+                        <!-- Category Dropdown -->
+                        <div class="dropdown-wrap">
+                            <button class="dropdown-btn" onclick="toggleDropdown('genreDropdown')">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="4" y1="21" x2="4" y2="14" />
+                                    <line x1="4" y1="10" x2="4" y2="3" />
+                                    <line x1="12" y1="21" x2="12" y2="12" />
+                                    <line x1="12" y1="8" x2="12" y2="3" />
+                                    <line x1="20" y1="21" x2="20" y2="16" />
+                                    <line x1="20" y1="12" x2="20" y2="3" />
+                                    <line x1="2" y1="14" x2="6" y2="14" />
+                                    <line x1="10" y1="8" x2="14" y2="8" />
+                                    <line x1="18" y1="16" x2="22" y2="16" />
+                                </svg>
+                                <span class="dropdown-label" id="activeGenreLabel">All Categories</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                    style="margin-left: 4px; opacity: 0.5;">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+                            <div class="dropdown-content" id="genreDropdown" style="right: 0; left: auto;">
+                                <div id="genreChips" style="display: contents;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sort Dropdown -->
+                        <div class="dropdown-wrap">
+                            <button class="dropdown-btn" onclick="toggleDropdown('sortDropdown')">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m3 16 4 4 4-4" />
+                                    <path d="M7 20V4" />
+                                    <path d="m21 8-4-4-4 4" />
+                                    <path d="M17 4v16" />
+                                </svg>
+                                <span class="dropdown-label" id="activeSortLabel">Most Popular</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                    style="margin-left: 4px; opacity: 0.5;">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+                            <div class="dropdown-content" id="sortDropdown" style="right: 0; left: auto;">
+                                <button class="dropdown-item active" data-sort="download_count"
+                                    onclick="selectSort('download_count', 'Most Popular')">Most Popular</button>
+                                <button class="dropdown-item" data-sort="rating"
+                                    onclick="selectSort('rating', 'Top Rated')">Top Rated</button>
+                                <button class="dropdown-item" data-sort="year"
+                                    onclick="selectSort('year', 'Newest')">Newest</button>
+                                <button class="dropdown-item" data-sort="date_added"
+                                    onclick="selectSort('date_added', 'Recently Added')">Recently Added</button>
+                                <button class="dropdown-item" data-sort="like_count"
+                                    onclick="selectSort('like_count', 'Most Liked')">Most Liked</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="movie-grid" id="movieGrid"></div>
+                <button class="load-more-btn" id="loadMoreBtn" style="display:none;">Load More</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Native Player: No external library needed -->
+    <script>
+        function expandFollowing() {
+            const list = document.getElementById('followingList');
+            if (list) {
+                list.classList.add('expanded');
+                list.style.maxHeight = '100%';
+            }
+            const btn = document.querySelector('.load-more-item');
+            if (btn) btn.style.display = 'none';
+        }
+    </script>
+    <script src="adshield.js"></script>
+    <script src="movie_browse.js"></script>
+</body>
+
+</html>
