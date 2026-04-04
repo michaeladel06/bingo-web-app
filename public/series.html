@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CineStream | Series Details</title>
+    <script>
+        (function () {
+            const theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                document.documentElement.classList.add('init-collapsed');
+            }
+            window.activeNavId = 'nav-series';
+        })();
+    </script>
+    <meta name="description" content="Watch series on CineStream — the premium streaming platform." />
+    <meta name="referrer" content="origin" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="details.css" />
+</head>
+
+<body class="preload">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">N</div>
+            <span class="logo-text">Adze.<span>DESIGN</span></span>
+        </div>
+
+        <div class="nav-section-label">News Feed</div>
+        <a id="nav-movies" href="index.html" class="nav-item">
+            <script>if(window.activeNavId === 'nav-movies') document.getElementById('nav-movies').classList.add('active');</script>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+            </svg>
+            <span class="nav-label">Movies</span>
+        </a>
+        <a id="nav-series" href="series_browse.html" class="nav-item">
+            <script>if(window.activeNavId === 'nav-series') document.getElementById('nav-series').classList.add('active');</script>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
+                <polyline points="17 2 12 7 7 2" />
+            </svg>
+            <span class="nav-label">Series</span>
+        </a>
+
+        <button class="nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                <polyline points="17 6 23 6 23 12" />
+            </svg>
+            <span class="nav-label">Trending</span>
+        </button>
+        <button class="nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span class="nav-label">Watchlist</span>
+        </button>
+
+        <div class="sidebar-footer">
+            <div class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
+                <span class="theme-label-wrap">
+                    <span id="theme-label">Dark Mode</span>
+                </span>
+                <div class="toggle-track">
+                    <div class="toggle-thumb"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main">
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div class="nav-arrows">
+                <button class="arrow-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m15 18-6-6 6-6" />
+                    </svg>
+                </button>
+                <button class="arrow-btn" onclick="history.back()" title="Go Back">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 12H5" />
+                        <polyline points="12 19 5 12 12 5" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="topbar-search-bar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input id="searchInput" placeholder="Search movies & series..." onkeydown="if(event.key==='Enter') doSearch()"
+                    oninput="handleSearchInput()" />
+                <div id="searchSuggestions" class="search-results-dropdown"></div>
+            </div>
+
+            <div class="topbar-right">
+                <button class="icon-btn" title="Notifications">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                    </svg>
+                    <div class="notif-dot"></div>
+                </button>
+                <div class="avatar">ME</div>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="page-content" id="pageContent">
+            <div id="movieDetailsView" class="details-view">
+
+                <!-- Backdrop Header -->
+                <div class="details-header skeleton" id="det-header-container">
+                    <img id="det-backdrop" class="det-backdrop" src="" alt="" />
+                    <div class="header-overlay"></div>
+                </div>
+
+                <!-- Details Layout -->
+                <div class="details-layout">
+                    <!-- Poster -->
+                    <div class="details-poster skeleton det-poster-container" id="det-poster-container">
+                        <img id="det-poster" class="det-poster" src="" alt="Poster" />
+                    </div>
+
+                    <!-- Info -->
+                    <div class="details-main">
+                        <h1 id="det-title" class="details-name skeleton skeleton-text"></h1>
+
+                        <div id="det-genres" class="details-genres">
+                            <span class="skeleton skeleton-text genre-skel-1"></span>
+                            <span class="skeleton skeleton-text genre-skel-2"></span>
+                        </div>
+
+                        <div class="details-stats">
+                            <div class="stat-item">
+                                <span class="stat-imdb">IMDb</span>
+                                <span id="det-rating" class="skeleton skeleton-text stat-skel-rating"></span>
+                            </div>
+                            <div class="stat-item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                                <span id="det-year" class="skeleton skeleton-text" style="width: 40px;"></span>
+                            </div>
+                            <div class="stat-item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                                <span id="det-runtime" class="skeleton skeleton-text stat-skel-runtime"></span>
+                            </div>
+                        </div>
+
+                        <div class="synopsis-wrap">
+                            <p id="det-summary" class="details-summary skeleton skeleton-text"></p>
+                            <button id="read-more-btn" class="read-more-btn" style="display: none;" onclick="toggleReadMore()">
+                                <span>Read More</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="details-btns">
+                            <button class="btn-trailer btn-play-primary" id="det-play-btn">
+                                <span class="btn-label">PLAY NOW</span>
+                                <div class="btn-play-icon-wrap btn-play-icon-primary">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" style="margin-left:2px">
+                                        <path d="M7 6c0-1.072 1.191-1.718 2.105-1.144l11.42 7.171c.855.538.855 1.748 0 2.286l-11.42 7.171C8.191 22.062 7 21.416 7 20.344V6z" />
+                                    </svg>
+                                </div>
+                            </button>
+
+                            <button id="det-trailer-btn" class="btn-trailer btn-trailer-secondary" style="display:none;">
+                                <span class="btn-label">WATCH TRAILER</span>
+                                <div class="btn-play-icon-wrap btn-play-icon-secondary">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" style="margin-left:2px">
+                                        <path d="M7 6c0-1.072 1.191-1.718 2.105-1.144l11.42 7.171c.855.538.855 1.748 0 2.286l-11.42 7.171C8.191 22.062 7 21.416 7 20.344V6z" />
+                                    </svg>
+                                </div>
+                            </button>
+
+                            <button class="btn-watchlist btn-watchlist-circle" title="Add to Watchlist">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                                    <circle cx="18" cy="18" r="5" fill="#000" stroke="currentColor" />
+                                    <line x1="18" y1="16" x2="18" y2="20" stroke="white" stroke-width="2" />
+                                    <line x1="16" y1="18" x2="20" y2="18" stroke="white" stroke-width="2" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cast & Crew -->
+                <div class="details-extra">
+                    <div class="details-extra-inner">
+                        <div class="crew-row">
+                            <!-- Creator -->
+                            <div class="crew-director">
+                                <div class="crew-label">Creator</div>
+                                <div class="crew-avatar-wrap">
+                                    <img id="det-director-img" src="" alt="Creator" style="display:none" />
+                                    <div class="crew-tooltip"><span id="det-director-name">—</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Cast -->
+                            <div class="crew-cast-section">
+                                <div class="crew-label crew-cast-label">Cast</div>
+                                <div class="crew-cast-scroller">
+                                    <button class="crew-cast-scroll-btn" onclick="scrollCast(-320)">❮</button>
+                                    <div id="det-cast-row" class="crew-cast-track">
+                                        <!-- Injected by JS -->
+                                    </div>
+                                    <button class="crew-cast-scroll-btn" onclick="scrollCast(320)">❯</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- More Like This -->
+                        <div class="similar-movies-section" id="similar-section">
+                            <div class="crew-label similar-movies-label">More Like This</div>
+                            <div id="det-similar-row" class="movie-grid similar-movies-grid"></div>
+                            <button id="loadMoreSimBtn" class="load-more-btn" onclick="loadMoreSimilar()"
+                                style="margin-top:32px;display:none;">Load More</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Episode Selector Modal -->
+        <div id="series-modal" class="series-modal" style="display:none;" onclick="closeSeriesModal(event)">
+            <div id="series-controls" class="series-controls" onclick="event.stopPropagation()">
+                <div class="series-selector-header">
+                    <span class="series-select-label">Seasons</span>
+                    <div class="series-ep-count" id="series-ep-count">0 Episodes</div>
+                </div>
+                <!-- Premium Season Dropdown Selector -->
+                <div class="season-select-container" id="season-select-container">
+                    <button class="season-select-btn" id="season-select-btn">
+                        <span id="current-season-label">Season 1</span>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="season-dropdown-list" id="season-dropdown-list">
+                        <!-- Options injected by JS -->
+                    </div>
+                </div>
+                <div class="series-episodes-container">
+                    <button class="series-scroll-btn" onclick="scrollEpisodes(-400)">❮</button>
+                    <div class="series-episodes-track" id="episodes-grid"></div>
+                    <button class="series-scroll-btn right" onclick="scrollEpisodes(400)">❯</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Player Modal -->
+        <div id="player-modal" class="player-modal">
+            <button class="player-close-btn" onclick="closePlayer()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+
+            <div id="video-wrap" class="video-wrap">
+                <div class="video-aspect">
+                    <div id="player-intro-layer" class="player-intro-layer">
+                        <img id="player-backdrop" class="player-backdrop" src="" alt="" />
+                        <div class="player-glass-overlay"></div>
+                        <div class="player-content-zone">
+                            <div class="player-action-box" id="player-action-box">
+                                <div class="player-spinner" id="player-spinner"></div>
+                                <svg id="player-play-svg" width="80" height="80" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                                    <path d="M7 6.311c0-1.296 1.442-2.072 2.523-1.353l8.528 5.689c.951.634.951 2.012 0 2.646l-8.528 5.688C8.442 19.7 7 18.925 7 17.629V6.311z" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="player-interaction-layer" class="player-interaction-layer">
+                        <iframe id="movie-iframe" class="movie-iframe" src="" allowfullscreen="true"
+                            webkitallowfullscreen="true" mozallowfullscreen="true"
+                            allow="autoplay; encrypted-media; fullscreen *; picture-in-picture *; web-share *">
+                        </iframe>
+                    </div>
+
+                    <div id="iframe-shield" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="adshield.js"></script>
+    <script src="series.js"></script>
+
+</body>
+
+</html>
