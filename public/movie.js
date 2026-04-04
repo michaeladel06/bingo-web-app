@@ -162,6 +162,8 @@ async function init() {
     const simRow = document.getElementById("det-similar-row");
     if (simRow && m.similar) {
         simRow.innerHTML = m.similar.slice(0, 4).map(s => renderSimCard(s)).join("");
+        const loadMoreBtn = document.getElementById("loadMoreSimBtn");
+        if (loadMoreBtn) loadMoreBtn.style.display = m.similar.length > 4 ? "block" : "none";
     }
 
     document.getElementById("det-play-btn").onclick = () => openPlayer(m);
@@ -189,33 +191,110 @@ function renderSimCard(s) {
         </div>`;
 }
 
+let similarPage = 1;
+window.loadMoreSimilar = () => {
+    if (!currentMovie || !currentMovie.similar) return;
+    const btn = document.getElementById("loadMoreSimBtn");
+    const row = document.getElementById("det-similar-row");
+    if (!btn || !row) return;
+
+    similarPage++;
+    const start = (similarPage - 1) * 4;
+    const nextBatch = currentMovie.similar.slice(start, start + 4);
+    
+    if (nextBatch.length > 0) {
+        row.innerHTML += nextBatch.map(s => renderSimCard(s)).join("");
+    }
+    
+    if (start + 4 >= currentMovie.similar.length) {
+        btn.style.display = "none";
+    }
+};
+
 // Player Logic
 let playerStarted = false;
+
+function startPlayback() {
+    if (playerStarted) return;
+    playerStarted = true;
+    const intro = document.getElementById("player-intro-layer");
+    const iframe = document.getElementById("movie-iframe");
+    const spin = document.getElementById("player-spinner");
+    const playSvg = document.getElementById("player-play-svg");
+
+    if (playSvg) {
+        playSvg.style.opacity = "0";
+        setTimeout(() => playSvg.style.display = "none", 400);
+    }
+
+    // Direct reveal
+    if (intro) {
+        intro.style.opacity = "0";
+        setTimeout(() => intro.style.display = "none", 1200);
+    }
+    if (spin) {
+        spin.style.opacity = "0";
+        setTimeout(() => spin.style.display = "none", 1200);
+    }
+    if (iframe) iframe.style.opacity = "1";
+}
+
 async function openPlayer(movie) {
     const modal = document.getElementById("player-modal");
+    const mainContent = document.getElementById("movieDetailsView");
+    
     modal.style.display = "flex";
     document.body.style.overflow = "hidden";
+    if (mainContent) mainContent.style.visibility = "hidden";
 
     const iframe = document.getElementById("movie-iframe");
     const backdrop = document.getElementById("player-backdrop");
     const intro = document.getElementById("player-intro-layer");
     const spinner = document.getElementById("player-spinner");
     const playSvg = document.getElementById("player-play-svg");
+    const interaction = document.getElementById("player-interaction-layer");
 
+    playerStarted = false;
     if (backdrop) backdrop.src = movie.background || movie.image;
-    if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; }
-    if (spinner) { spinner.style.display = "block"; spinner.style.opacity = "1"; }
-    if (playSvg) playSvg.style.display = "none";
+    if (intro) { 
+        intro.style.display = "block"; 
+        intro.style.opacity = "1"; 
+        intro.style.visibility = "visible";
+    }
+    if (spinner) { 
+        spinner.style.display = "block"; 
+        spinner.style.opacity = "1"; 
+    }
+    if (playSvg) {
+        playSvg.style.display = "none";
+        playSvg.style.opacity = "0";
+    }
 
+    if (interaction) {
+        interaction.style.pointerEvents = "none";
+        interaction.style.opacity = "1";
+    }
+
+    iframe.style.opacity = "0";
     iframe.src = `https://vidsrc.me/embed/movie?imdb=${movie.imdb_code || movie.id}&autoplay=1`;
+    
     iframe.onload = () => {
-        if (spinner) spinner.style.display = "none";
-        if (playSvg) { playSvg.style.display = "block"; playSvg.style.opacity = "1"; }
+        if (spinner) {
+            spinner.style.opacity = "0";
+            setTimeout(() => spinner.style.display = "none", 400);
+        }
+        if (playSvg) { 
+            playSvg.style.display = "block"; 
+            setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
+        }
         
+        if (interaction) interaction.style.pointerEvents = "auto";
+        iframe.style.opacity = "0.001";
+        iframe.style.pointerEvents = "auto";
+
         const trigger = () => {
-            if (document.activeElement === iframe) {
-                if (intro) intro.style.opacity = "0";
-                setTimeout(() => { if (intro) intro.style.display = "none"; }, 1000);
+            if (document.activeElement === iframe && !playerStarted) {
+                startPlayback();
                 window.removeEventListener("blur", trigger);
             }
         };
@@ -224,8 +303,11 @@ async function openPlayer(movie) {
 }
 
 window.closePlayer = () => {
-    document.getElementById("player-modal").style.display = "none";
+    const modal = document.getElementById("player-modal");
+    const mainContent = document.getElementById("movieDetailsView");
+    modal.style.display = "none";
     document.body.style.overflow = "auto";
+    if (mainContent) mainContent.style.visibility = "visible";
     document.getElementById("movie-iframe").src = "";
 };
 async function openTrailer(code) {
