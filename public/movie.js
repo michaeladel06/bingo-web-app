@@ -159,11 +159,15 @@ async function init() {
     }
 
     // Render Similar
+    const simSection = document.getElementById("similar-section");
     const simRow = document.getElementById("det-similar-row");
-    if (simRow && m.similar) {
+    if (simSection && simRow && m.similar && m.similar.length > 0) {
+        simSection.style.display = "block";
         simRow.innerHTML = m.similar.slice(0, 4).map(s => renderSimCard(s)).join("");
         const loadMoreBtn = document.getElementById("loadMoreSimBtn");
         if (loadMoreBtn) loadMoreBtn.style.display = m.similar.length > 4 ? "block" : "none";
+    } else if (simSection) {
+        simSection.style.display = "none";
     }
 
     document.getElementById("det-play-btn").onclick = () => openPlayer(m);
