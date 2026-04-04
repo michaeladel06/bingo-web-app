@@ -238,7 +238,7 @@ async function openTrailer(code) {
     
     if (intro) intro.style.display = "none";
     if (iframe) {
-        iframe.src = `https://www.youtube-nocookie.com/embed/${code}?autoplay=1`;
+        iframe.src = `https://www.youtube.com/embed/${code}?autoplay=1&rel=0`;
         iframe.style.opacity = "1";
         iframe.style.pointerEvents = "auto";
     }
