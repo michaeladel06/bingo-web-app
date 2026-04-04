@@ -10,7 +10,8 @@
 }
 
 /* Suppress transitions on initial load to prevent "refresh animations" */
-.preload, .preload * {
+.preload,
+.preload * {
   -webkit-transition: none !important;
   -moz-transition: none !important;
   -ms-transition: none !important;
@@ -83,51 +84,72 @@ body {
 
 /* ===== ANIMATIONS ===== */
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes dropdownFade {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes shimmer {
-  0% { background-position: -1000px 0; }
-  100% { background-position: 1000px 0; }
+  0% {
+    background-position: -1000px 0;
+  }
+
+  100% {
+    background-position: 1000px 0;
+  }
 }
 
 /* ===== TV-EXCLUSIVE PREMIUM BLUR ===== */
 .is-tv-show .header-overlay,
 .tv-shows-page .hero-overlay {
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .is-tv-show .player-thumb-overlay {
-    backdrop-filter: blur(6px) !important;
-    -webkit-backdrop-filter: blur(6px) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 
 .player-thumb-overlay {
-    position: absolute;
-    inset: 0;
-    /* Match the sophisticated shading of the hero header */
-    background: linear-gradient(to top, rgba(15, 15, 17, 0.8) 0%, rgba(0, 0, 0, 0.3) 50%, transparent 100%);
-    z-index: 1;
+  position: absolute;
+  inset: 0;
+  /* Match the sophisticated shading of the hero header */
+  background: linear-gradient(to top, rgba(15, 15, 17, 0.8) 0%, rgba(0, 0, 0, 0.3) 50%, transparent 100%);
+  z-index: 1;
 }
 
 .is-tv-show .play-circle,
 .is-tv-show .play-circle-large {
-    background: rgba(255, 255, 255, 0.15) !important;
-    backdrop-filter: blur(4px) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.3) !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2) !important;
+  background: rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2) !important;
 }
 
 /* ===== SIDEBAR ===== */
@@ -158,16 +180,19 @@ body {
   min-width: 80px !important;
   padding: 24px 12px !important;
 }
+
 .init-collapsed .logo-text,
 .init-collapsed .nav-section-label,
 .init-collapsed .nav-label,
 .init-collapsed #theme-label {
   display: none !important;
 }
+
 .init-collapsed .nav-item {
   justify-content: center !important;
   padding: 12px !important;
 }
+
 .init-collapsed .logo {
   justify-content: center !important;
   padding-right: 10px !important;
@@ -262,8 +287,14 @@ body {
   color: #fff;
 }
 
-.nav-item svg { flex-shrink: 0; opacity: 0.8; }
-.nav-item.active svg { opacity: 1; }
+.nav-item svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.nav-item.active svg {
+  opacity: 1;
+}
 
 .sidebar-footer {
   margin-top: auto;
@@ -307,7 +338,9 @@ body {
   transition: var(--transition);
 }
 
-[data-theme="light"] .toggle-thumb { transform: translateX(16px); }
+[data-theme="light"] .toggle-thumb {
+  transform: translateX(16px);
+}
 
 /* ===== MAIN AREA ===== */
 .main {
@@ -330,7 +363,10 @@ body {
   flex-shrink: 0;
 }
 
-.nav-arrows { display: flex; gap: 8px; }
+.nav-arrows {
+  display: flex;
+  gap: 8px;
+}
 
 .arrow-btn {
   width: 30px;
@@ -346,8 +382,13 @@ body {
   transition: var(--transition);
 }
 
-.arrow-btn svg { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-.sidebar.collapsed + .main .nav-arrows .arrow-btn:first-child svg { transform: rotate(180deg); }
+.arrow-btn svg {
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.collapsed+.main .nav-arrows .arrow-btn:first-child svg {
+  transform: rotate(180deg);
+}
 
 .arrow-btn:hover {
   border-color: var(--text-muted);
@@ -355,7 +396,11 @@ body {
   background-color: var(--red);
 }
 
-.topbar-right { display: flex; align-items: center; gap: 16px; }
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 
 .icon-btn {
   background: none;
@@ -371,7 +416,10 @@ body {
   transition: var(--transition);
 }
 
-.icon-btn:hover { color: var(--text); background: var(--input-bg); }
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--input-bg);
+}
 
 .notif-dot {
   position: absolute;
@@ -401,7 +449,9 @@ body {
   transition: var(--transition);
 }
 
-.avatar:hover { border-color: var(--red); }
+.avatar:hover {
+  border-color: var(--red);
+}
 
 /* ===== GLOBAL SEARCH ===== */
 .topbar-search-bar {
@@ -419,9 +469,20 @@ body {
   position: relative;
 }
 
-.topbar-search-bar:focus-within { border-color: var(--red); }
-.topbar-search-bar svg { color: white; opacity: 0.8; flex-shrink: 0; }
-.topbar-search-bar:focus-within svg { color: var(--red); opacity: 1; }
+.topbar-search-bar:focus-within {
+  border-color: var(--red);
+}
+
+.topbar-search-bar svg {
+  color: white;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.topbar-search-bar:focus-within svg {
+  color: var(--red);
+  opacity: 1;
+}
 
 .topbar-search-bar input {
   flex: 1;
@@ -433,7 +494,9 @@ body {
   font-weight: 500;
 }
 
-.topbar-search-bar input::placeholder { color: #555; }
+.topbar-search-bar input::placeholder {
+  color: #555;
+}
 
 .search-results-dropdown {
   position: absolute;
@@ -461,8 +524,16 @@ body {
   transition: background 0.2s ease;
 }
 
-.search-suggestion:hover { background: rgba(255, 255, 255, 0.08); }
-.suggestion-search-icon { color: var(--text-dim); width: 18px; height: 18px; flex-shrink: 0; }
+.search-suggestion:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.suggestion-search-icon {
+  color: var(--text-dim);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
 
 .suggestion-info {
   flex: 1;
@@ -527,5 +598,7 @@ body {
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 900px) {
-  .sidebar { display: none; }
+  .sidebar {
+    display: none;
+  }
 }

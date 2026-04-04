@@ -270,7 +270,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: normal;
-    min-height: 2.6em;
+    min-height: auto;
     line-height: 1.3;
 }
 

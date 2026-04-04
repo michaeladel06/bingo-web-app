@@ -525,7 +525,7 @@ function renderSuggestions(list) {
                     </svg>
                     <div class="suggestion-info">
                         <div class="suggestion-title">${m.title}</div>
-                        <span class="suggestion-meta">${m.year}${m.type === 'tv' ? ' • TV Show' : ''}</span>
+                        <span class="suggestion-meta">${m.year}${m.type === 'series' ? ' • Series' : ''}</span>
                         <img src="${m.image}" class="suggestion-img">
                     </div>
                 </div>

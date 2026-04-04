@@ -26,7 +26,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="shared.css" />
-    <link rel="stylesheet" href="movie.css" />
+    <link rel="stylesheet" href="details.css" />
 </head>
 
 <body class="preload">
@@ -46,13 +46,13 @@
             </svg>
             <span class="nav-label">Movies</span>
         </a>
-        <a id="nav-tvshows" href="tvshows.html" class="nav-item">
-            <script>if(window.activeNavId === 'nav-tvshows') document.getElementById('nav-tvshows').classList.add('active');</script>
+        <a id="nav-series" href="series_browse.html" class="nav-item">
+            <script>if(window.activeNavId === 'nav-series') document.getElementById('nav-series').classList.add('active');</script>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
                 <polyline points="17 2 12 7 7 2" />
             </svg>
-            <span class="nav-label">TV Shows</span>
+            <span class="nav-label">Series</span>
         </a>
 
         <button class="nav-item">
@@ -187,39 +187,7 @@
                             </button>
                         </div>
 
-                        <!-- TV Controls (Season/Episode Selectors) -->
-                        <div id="tv-controls" class="tv-controls" style="display:none;">
-                            <div class="tv-selector-header">
-                                <div class="tv-select-group">
-                                    <span class="tv-select-label">Season</span>
-                                    <div class="tv-select-custom" id="season-dropdown-wrap">
-                                        <button class="tv-select-btn" id="active-season-btn"
-                                            onclick="toggleTvDropdown(event)">
-                                            <span id="current-season-label">Season 1</span>
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="3">
-                                                <path d="m6 9 6 6 6-6" />
-                                            </svg>
-                                        </button>
-                                        <div class="tv-dropdown-list" id="season-list">
-                                            <!-- Seasons injected by JS -->
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="tv-ep-count" id="tv-ep-count">0 Episodes</div>
-                            </div>
-                            <div class="episodes-grid" id="episodes-grid">
-                                <!-- Episodes injected by JS -->
-                            </div>
-                            <div id="see-more-container" class="see-more-wrap" style="display:none;">
-                                <button class="see-more-btn" onclick="toggleExpandEpisodes()">
-                                    <span>SEE MORE</span>
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                                        <path d="m6 9 6 6 6-6"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
+                        <!-- Removed TV Controls from here, moving to Modal -->
 
                         <!-- Action Buttons -->
                         <div class="details-btns">
@@ -293,6 +261,31 @@
                     </div>
                 </div>
 
+            </div>
+        </div>
+
+        <!-- TV Selector Modal -->
+        <div id="tv-modal" class="tv-modal" style="display:none;" onclick="closeTvModal(event)">
+            <!-- TV Controls (Season/Episode Selectors - HORIZONTAL REDESIGN) -->
+            <div id="tv-controls" class="tv-controls" onclick="event.stopPropagation()">
+                <div class="tv-selector-header">
+                    <span class="tv-select-label">Seasons</span>
+                    <div class="tv-ep-count" id="tv-ep-count">0 Episodes</div>
+                </div>
+                
+                <!-- Seasons Horizontal Tab Track -->
+                <div class="tv-seasons-track" id="season-list">
+                    <!-- Seasons injected by JS -->
+                </div>
+
+                <!-- Episodes Horizontal Card Track -->
+                <div class="tv-episodes-container">
+                    <button class="tv-scroll-btn" onclick="scrollEpisodes(-400)">❮</button>
+                    <div class="tv-episodes-track" id="episodes-grid">
+                        <!-- Episodes injected by JS -->
+                    </div>
+                    <button class="tv-scroll-btn right" onclick="scrollEpisodes(400)">❯</button>
+                </div>
             </div>
         </div>
 
