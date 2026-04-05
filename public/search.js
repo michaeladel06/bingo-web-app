@@ -49,45 +49,6 @@ function toggleTheme() {
   if (label) label.textContent = isDark ? "Light Mode" : "Dark Mode";
 }
 
-// ===== SAFE FETCH =====
-const safeFetch = async (endpoint) => {
-  try {
-    const res = await fetch(`${API}/${endpoint}`);
-    if (res.ok) return await res.json();
-    throw new Error();
-  } catch (err) {
-    const proxy = "https://api.allorigins.win/raw?url=";
-    const yts = "https://yts.mx/api/v2/list_movies.json?";
-    const p = new URLSearchParams(endpoint.split("?")[1]);
-    const q = p.get("q");
-    const g = p.get("genre");
-    const s = p.get("sort_by");
-    const order = s === "title" ? "asc" : "desc";
-
-    const params = new URLSearchParams({
-      query_term: q,
-      genre: g === "all" ? "" : g || "",
-      sort_by: s || "download_count",
-      order_by: order,
-      limit: 40,
-    });
-
-    const res2 = await fetch(
-      proxy + encodeURIComponent(yts + params.toString()),
-    );
-    const json = await res2.json();
-    if (!json.data || !json.data.movies) return [];
-    return json.data.movies.map((m) => ({
-      id: m.id,
-      title: m.title,
-      year: m.year,
-      rating: m.rating,
-      image: m.medium_cover_image,
-      small_image: m.small_cover_image,
-    }));
-  }
-};
-
 // --- OPTIMIZED SUGGESTIONS ---
 const suggestionCache = {};
 let suggestionController = null;

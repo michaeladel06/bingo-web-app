@@ -17,11 +17,6 @@ window.toggleTheme = () => {
   if (label) label.textContent = isDark ? "Light Mode" : "Dark Mode";
 };
 
-const API =
-  window.location.protocol === "file:" || window.location.origin === "null"
-    ? "http://localhost:3000"
-    : window.location.origin;
-
 // ── State ──
 let currentSeries = null;
 let seriesEpisodes = [];

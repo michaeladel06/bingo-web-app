@@ -1,8 +1,3 @@
-// ===== CONFIG & STATE =====
-const API =
-  window.location.protocol === "file:" || window.location.origin === "null"
-    ? "http://localhost:3000"
-    : window.location.origin;
 const TVMAZE_API = "https://api.tvmaze.com";
 let seriesPage = 0;
 let isSeriesLoading = false;
@@ -55,21 +50,6 @@ function toggleTheme() {
 
     const track = document.getElementById("theme-track");
     if (track) track.classList.toggle("active", newTheme === "light");
-}
-
-// ===== SAFE FETCH =====
-async function safeFetch(endpoint, options = {}) {
-    try {
-        const response = await fetch(`${API}/${endpoint}`, {
-            ...options,
-            headers: { ...options.headers, 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
-    } catch (error) {
-        console.error(`Fetch error [${endpoint}]:`, error);
-        return null;
-    }
 }
 
 // ===== INIT =====
@@ -168,17 +148,29 @@ async function loadSeries(reset = false) {
 
     try {
         // Fill buffer until we have at least getPageSize() items
-        while (seriesBuffer.length < getPageSize() && seriesBufferPage <= 30) {
-            const response = await fetch(`${TVMAZE_API}/shows?page=${seriesBufferPage}`);
-            if (!response.ok) break;
-            let pageData = await response.json();
-            seriesBufferPage++;
-
-            // Apply genre filter
-            if (selectedGenre !== "All") {
-                pageData = pageData.filter(show => show.genres && show.genres.includes(selectedGenre));
+        while (seriesBuffer.length < getPageSize() && seriesBufferPage < 25) {
+            let pageData = null;
+            const cacheKey = `tvmaze_page_${seriesBufferPage}`;
+            const cached = sessionStorage.getItem(cacheKey);
+            
+            if (cached) {
+                pageData = JSON.parse(cached);
+            } else {
+                const res = await fetch(`${TVMAZE_API}/shows?page=${seriesBufferPage}`);
+                if (res.ok) {
+                    pageData = await res.json();
+                    sessionStorage.setItem(cacheKey, JSON.stringify(pageData));
+                }
             }
-            seriesBuffer.push(...pageData);
+
+            if (pageData) {
+                const filtered = pageData.filter(s => {
+                    if (selectedGenre === "All") return true;
+                    return s.genres && s.genres.includes(selectedGenre);
+                });
+                seriesBuffer = [...seriesBuffer, ...filtered];
+            }
+            seriesBufferPage++;
         }
 
         // Sort the entire buffer

@@ -1,10 +1,3 @@
-const API =
-  window.location.protocol === "file:" || window.location.origin === "null"
-    ? "http://localhost:3000"
-    : window.location.origin;
-
-
-
 let currentMovie = null;
 let currentHeroMovie = null;
 let heroMovies = [];
@@ -41,18 +34,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ===== UTILITIES =====
-async function safeFetch(endpoint, options = {}) {
-  try {
-    const response = await fetch(`${API}/${endpoint}`, options);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
-  } catch (err) {
-    if (err.name === 'AbortError') return null;
-    console.error(`Fetch error [${endpoint}]:`, err.message);
-    return null;
-  }
-}
-
 function shuffleArray(array) {
   for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -159,23 +140,29 @@ async function loadBrowse(reset = false, forcedPage = null) {
     const moviePromise = safeFetch(`browse?sort_by=rating&page=${moviePageFetch}&limit=20&t=${timestamp}`);
 
     // Generate an authentic Top 250 Series list from TVMaze's massive index
-    if (!window.tvTop250) {
+    // ===== TVMAZE CACHE =====
+    const cachedTV = sessionStorage.getItem("tvTop250_cache");
+    if (cachedTV) {
+      window.tvTop250 = JSON.parse(cachedTV);
+      console.log("[Home] Loaded TV Top 250 from cache");
+    } else {
       const [page0, page1, page2] = await Promise.all([
         fetch('https://api.tvmaze.com/shows?page=0').then(r => r.ok ? r.json() : []),
         fetch('https://api.tvmaze.com/shows?page=1').then(r => r.ok ? r.json() : []),
         fetch('https://api.tvmaze.com/shows?page=2').then(r => r.ok ? r.json() : [])
       ]);
-      const all = [...page0, ...page1, ...page2].filter(s => s.rating && s.rating.average);
-      all.sort((a, b) => b.rating.average - a.rating.average); // Sort by highest rating
+      const all = [...page0, ...page1, ...page2];
+      all.sort((a, b) => (b.rating?.average || 0) - (a.rating?.average || 0)); // Sort by highest rating
       window.tvTop250 = shuffleArray(all.slice(0, 250).map(s => ({
         id: s.id,
         title: s.name,
         year: s.premiered ? s.premiered.split('-')[0] : 'N/A',
-        rating: s.rating.average,
+        rating: s.rating?.average || 0,
         genres: s.genres || [],
         image: s.image ? (s.image.original || s.image.medium) : '',
         type: 'tv'
       })));
+      sessionStorage.setItem("tvTop250_cache", JSON.stringify(window.tvTop250));
     }
 
     const movieData = await moviePromise;

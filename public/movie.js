@@ -16,28 +16,16 @@ window.toggleTheme = () => {
     if (label) label.textContent = isDark ? "Light Mode" : "Dark Mode";
 };
 
-const API =
-    window.location.protocol === "file:" || window.location.origin === "null"
-        ? "http://localhost:3000"
-        : window.location.origin;
-
-const safeFetch = async (endpoint) => {
-    try {
-        const res = await fetch(`${API}/${endpoint}`);
-        if (res.ok) return await res.json();
-        throw new Error("API failed");
-    } catch (err) {
-        console.error("Fetch error:", err);
-        return null;
-    }
-};
-
+// ====== MOVIE DETAILS — movie.js ====== //
 let currentMovie = null;
+let isSynopsisExpanded = false;
+
+// ── UI Helpers ──
+
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get("id");
 const movieType = urlParams.get("type") || "movie";
 
-let isSynopsisExpanded = false;
 
 window.toggleReadMore = () => {
     isSynopsisExpanded = !isSynopsisExpanded;

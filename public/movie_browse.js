@@ -54,18 +54,6 @@ function toggleTheme() {
     if (label) label.textContent = isDark ? "Light Mode" : "Dark Mode";
 }
 
-// ===== SAFE FETCH =====
-async function safeFetch(endpoint, options = {}) {
-    try {
-        const response = await fetch(`${API}/${endpoint}`, options);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
-    } catch (error) {
-        console.error(`Fetch error [${endpoint}]:`, error);
-        return null;
-    }
-}
-
 // ===== INIT =====
 document.addEventListener("DOMContentLoaded", () => {
     // Restore Sidebar State
