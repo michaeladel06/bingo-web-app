@@ -1,12 +1,15 @@
 /**
- * Bingo API Client - Direct Fast Bridge
- * Uses Netlify's internal CDN to fetch movies at the edge.
- * No external proxies slowing down the site.
+ * Bingo API Client - Original Turbo Speed
+ * Hits the fastest mirrors instantly. No server delays.
  */
 
 const BingoAPI = (function() {
     const TMDB_KEY = '0009fc071d648f0bdda45873071814bb';
     const CACHE_PREFIX = "bingo_cache_";
+
+    // The fastest mirrors and proxies that worked for you before
+    const MIRRORS = ["https://yts.mx/api/v2/", "https://yts.pm/api/v2/"];
+    const PROXIES = ["https://corsproxy.io/?", "https://api.allorigins.win/raw?url="];
 
     function getCache(key) {
         try { const data = sessionStorage.getItem(CACHE_PREFIX + key); if (data) return JSON.parse(data); } catch (e) { }
@@ -19,28 +22,32 @@ const BingoAPI = (function() {
     async function fetchYTS(endpoint) {
         const cacheData = getCache(endpoint);
         if (cacheData) return cacheData;
-        
-        try {
-            // DIRECT NETLIFY BRIDGE (/api/) -> FASTEST
-            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            let finalUrl;
-            
-            if (isLocal) {
-                // FALLBACK ONLY FOR LOCAL TESTING
-                finalUrl = `https://corsproxy.io/?${encodeURIComponent('https://yts.mx/api/v2/' + endpoint)}`;
-            } else {
-                // ON NETLIFY: This is the Direct Fast Bridge (No proxy overhead)
-                finalUrl = `/api/${endpoint}`;
-            }
 
-            const res = await fetch(finalUrl);
-            if (!res.ok) throw new Error("Load Fail");
-            const data = await res.json();
-            if (data && data.status === 'ok') {
-                setCache(endpoint, data);
-                return data;
+        const controllers = [];
+        const attempts = [];
+
+        // Race across all mirrors and proxies for maximum speed
+        for (const proxy of PROXIES) {
+            for (const mirror of MIRRORS) {
+                const controller = new AbortController();
+                controllers.push(controller);
+                const attempt = (async () => {
+                    const res = await fetch(proxy + encodeURIComponent(mirror + endpoint), { signal: controller.signal });
+                    if (!res.ok) throw new Error("Slow");
+                    const data = await res.json();
+                    if (data && data.status === 'ok') return data;
+                    throw new Error("Invalid");
+                })();
+                attempts.push(attempt);
             }
-        } catch (e) { console.error("[Bingo] API Error:", e); }
+        }
+
+        try {
+            const fastest = await Promise.any(attempts);
+            controllers.forEach(c => c.abort()); // Success: Kill other slow attempts
+            setCache(endpoint, fastest);
+            return fastest;
+        } catch (e) { console.error("[Bingo] All mirrors failed.", e); }
         return null;
     }
 
@@ -49,7 +56,6 @@ const BingoAPI = (function() {
             const qp = new URLSearchParams({ limit: params.limit || 20, page: params.page || 1, sort_by: params.sort_by || 'download_count', order_by: 'desc' });
             if (params.genre && params.genre !== 'all') qp.set('genre', params.genre);
             if (params.q) qp.set('query_term', params.q);
-            
             const data = await fetchYTS(`list_movies.json?${qp.toString()}`);
             const movies = data?.data?.movies || [];
             return {
