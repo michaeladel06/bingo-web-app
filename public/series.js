@@ -479,7 +479,7 @@ window.startPlayback = () => {
 function loadProvider(sourceId) {
   const id = currentSeries.imdb_code || currentSeries.id;
   const providers = {
-    vidsrc: `https://vidsrc.xyz/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`,
+    vidsrc: `https://vidlink.pro/tv/${id}/${selectedSeason}/${selectedEpisode}?primaryColor=E50914&autoplay=true`,
     vidsrc_xyz: `https://vidsrc.xyz/embed/tv/${id}/${selectedSeason}/${selectedEpisode}?autoplay=1`,
   };
   const iframe = document.getElementById("movie-iframe");

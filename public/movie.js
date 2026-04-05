@@ -280,7 +280,7 @@ async function openPlayer(movie) {
     }
 
     iframe.style.opacity = "0";
-    iframe.src = `https://vidsrc.xyz/embed/movie/${movie.imdb_code || movie.id}`;
+    iframe.src = `https://vidlink.pro/movie/${movie.imdb_code || movie.id}?primaryColor=E50914&autoplay=true`;
     
     iframe.onload = () => {
         if (spinner) {
