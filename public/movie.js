@@ -280,7 +280,7 @@ async function openPlayer(movie) {
     }
 
     iframe.style.opacity = "0";
-    iframe.src = `https://vidsrc.me/embed/movie?imdb=${movie.imdb_code || movie.id}&autoplay=1`;
+    iframe.src = `https://vidsrc.xyz/embed/movie/${movie.imdb_code || movie.id}`;
     
     iframe.onload = () => {
         if (spinner) {
