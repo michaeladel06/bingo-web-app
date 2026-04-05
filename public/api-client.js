@@ -1,12 +1,24 @@
 /**
- * Bingo API Client - Netlify Professional Setup
- * Zero dependancy on 3rd party proxies. Uses internal serverless functions.
+ * Bingo API Client - Turbo-Race Edition
+ * Hits multiple proxies simultaneously. Fastest one wins.
  */
 
 const BingoAPI = (function() {
-    const API_URL = "/.netlify/functions/api";
     const TMDB_KEY = '0009fc071d648f0bdda45873071814bb';
-    const CACHE_PREFIX = "bingo_cache_v4_";
+    const CACHE_PREFIX = "bingo_cache_v5_";
+
+    // Unstoppable Proxy List
+    const PROXIES = [
+        "https://corsproxy.io/?",
+        "https://api.allorigins.win/raw?url=",
+        "https://api.trackercache.com/v1/proxy?url="
+    ];
+
+    const YTS_MIRRORS = [
+        "https://yts.mx/api/v2/",
+        "https://yts.pm/api/v2/",
+        "https://yts.lt/api/v2/"
+    ];
 
     function getCache(key) {
         try { const data = sessionStorage.getItem(CACHE_PREFIX + key); if (data) return JSON.parse(data); } catch (e) { }
@@ -16,44 +28,48 @@ const BingoAPI = (function() {
         try { sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify(data)); } catch (e) { }
     }
 
-    async function fetchYTS(endpoint, params = {}) {
-        const cacheKey = endpoint + JSON.stringify(params);
+    async function fetchTurbo(endpoint, params = {}) {
+        const qp = new URLSearchParams(params).toString();
+        const apiPath = endpoint + (qp ? '?' + qp : '');
+        const cacheKey = apiPath;
         const cached = getCache(cacheKey);
         if (cached) return cached;
 
-        // Construct the full YTS URL (for the proxy fallback)
-        const ytsBase = `https://yts.mx/api/v2/${endpoint}`;
-        const qp = new URLSearchParams(params);
-        const fullUrl = ytsBase + '?' + qp.toString();
+        const controllers = [];
+        const attempts = [];
 
-        // Try Netlify Function first, then Fallback Proxy
-        const attempts = [
-            `/.netlify/functions/api?endpoint=${endpoint}&${qp.toString()}`,
-            `https://corsproxy.io/?${encodeURIComponent(fullUrl)}`,
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(fullUrl)}`
-        ];
-
-        for (const url of attempts) {
-            try {
-                const res = await fetch(url);
-                if (!res.ok) continue;
-                const data = await res.json();
-                if (data && data.status === 'ok') {
-                    setCache(cacheKey, data);
-                    return data;
-                }
-            } catch (e) {
-                console.warn("[BingoAPI] Fetch failed for URL:", url, e);
+        // Race across all proxies and mirrors
+        for (const proxy of PROXIES) {
+            for (const mirror of YTS_MIRRORS) {
+                const controller = new AbortController();
+                controllers.push(controller);
+                
+                const attempt = (async () => {
+                    const fullUrl = proxy + encodeURIComponent(mirror + apiPath);
+                    const res = await fetch(fullUrl, { signal: controller.signal });
+                    if (!res.ok) throw new Error("Slow/Fail");
+                    const data = await res.json();
+                    if (data && data.status === 'ok') return data;
+                    throw new Error("Invalid Format");
+                })();
+                attempts.push(attempt);
             }
         }
-        
-        console.error("[BingoAPI] All fetch attempts failed dramaticaly.");
-        return null;
+
+        try {
+            const fastestResult = await Promise.any(attempts);
+            controllers.forEach(c => c.abort()); // Kill other slow requests
+            setCache(cacheKey, fastestResult);
+            return fastestResult;
+        } catch (e) {
+            console.error("[BingoTurbo] All mirrors failed:", e);
+            return null;
+        }
     }
 
     return {
         async browseMovies({ genre = 'all', sort_by = 'download_count', page = 1, limit = 20, q }) {
-            const data = await fetchYTS("list_movies.json", { limit, page, sort_by, query_term: q, genre: genre === 'all' ? undefined : genre });
+            const data = await fetchTurbo("list_movies.json", { limit, page, sort_by, query_term: q, genre: genre === 'all' ? undefined : genre });
             const movies = data?.data?.movies || [];
             return {
                 movies: movies.map(m => ({
@@ -66,15 +82,15 @@ const BingoAPI = (function() {
         async search(query, genre = 'all', sort_by = 'download_count') { return this.browseMovies({ q: query, genre, sort_by }); },
         async getSuggestions(query) {
             if (!query) return [];
-            const data = await fetchYTS("list_movies.json", { query_term: query, limit: 8, sort_by: 'download_count' });
+            const data = await fetchTurbo("list_movies.json", { query_term: query, limit: 8, sort_by: 'download_count' });
             return (data?.data?.movies || []).map(m => ({
                 id: m.id, title: m.title, year: m.year, rating: m.rating, image: m.small_cover_image, type: 'movie'
             }));
         },
         async getMovieDetails(id) {
             const [detData, suggData] = await Promise.all([
-                fetchYTS("movie_details.json", { movie_id: id, with_cast: 'true' }),
-                fetchYTS("movie_suggestions.json", { movie_id: id }).catch(() => null)
+                fetchTurbo("movie_details.json", { movie_id: id, with_cast: 'true' }),
+                fetchTurbo("movie_suggestions.json", { movie_id: id }).catch(() => null)
             ]);
 
             const m = detData?.data?.movie;
