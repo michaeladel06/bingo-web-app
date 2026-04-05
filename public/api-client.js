@@ -1,11 +1,10 @@
 /**
- * Bingo API Client - Pure Static Speed
- * Simple, reliable, and uses the fastest global proxy only.
+ * Bingo API Client - Direct Fast Bridge
+ * Uses Netlify's internal CDN to fetch movies at the edge.
+ * No external proxies slowing down the site.
  */
 
 const BingoAPI = (function() {
-    const PROXY = "https://corsproxy.io/?";
-    const YTS_MIRROR = "https://yts.mx/api/v2/";
     const TMDB_KEY = '0009fc071d648f0bdda45873071814bb';
     const CACHE_PREFIX = "bingo_cache_";
 
@@ -22,7 +21,19 @@ const BingoAPI = (function() {
         if (cacheData) return cacheData;
         
         try {
-            const res = await fetch(PROXY + encodeURIComponent(YTS_MIRROR + endpoint));
+            // DIRECT NETLIFY BRIDGE (/api/) -> FASTEST
+            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            let finalUrl;
+            
+            if (isLocal) {
+                // FALLBACK ONLY FOR LOCAL TESTING
+                finalUrl = `https://corsproxy.io/?${encodeURIComponent('https://yts.mx/api/v2/' + endpoint)}`;
+            } else {
+                // ON NETLIFY: This is the Direct Fast Bridge (No proxy overhead)
+                finalUrl = `/api/${endpoint}`;
+            }
+
+            const res = await fetch(finalUrl);
             if (!res.ok) throw new Error("Load Fail");
             const data = await res.json();
             if (data && data.status === 'ok') {
