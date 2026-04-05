@@ -129,30 +129,24 @@ async function loadBrowse(reset = false, forcedPage = null) {
   browseController = new AbortController();
 
   try {
-    const timestamp = Date.now();
-
     if (reset) {
       window.browseSeedMovie = Math.floor(Math.random() * 12);
     }
 
     // Cycle randomly within the Top 240 Movies (12 pages of 20)
+    const timestamp = Date.now();
     const moviePageFetch = ((window.browseSeedMovie + browsePage - 1) % 12) + 1;
     const moviePromise = safeFetch(`browse?sort_by=rating&page=${moviePageFetch}&limit=20&t=${timestamp}`);
-
-    // Generate an authentic Top 250 Series list from TVMaze's massive index
+    
     // ===== TVMAZE CACHE =====
     const cachedTV = sessionStorage.getItem("tvTop250_cache");
     if (cachedTV) {
       window.tvTop250 = JSON.parse(cachedTV);
-      console.log("[Home] Loaded TV Top 250 from cache");
     } else {
-      const [page0, page1, page2] = await Promise.all([
-        fetch('https://api.tvmaze.com/shows?page=0').then(r => r.ok ? r.json() : []),
-        fetch('https://api.tvmaze.com/shows?page=1').then(r => r.ok ? r.json() : []),
-        fetch('https://api.tvmaze.com/shows?page=2').then(r => r.ok ? r.json() : [])
-      ]);
-      const all = [...page0, ...page1, ...page2];
-      all.sort((a, b) => (b.rating?.average || 0) - (a.rating?.average || 0)); // Sort by highest rating
+      // Just one page (250 shows) is enough for the home grid shuffle
+      const page0 = await fetch('https://api.tvmaze.com/shows?page=0').then(r => r.ok ? r.json() : []);
+      const all = [...page0];
+      all.sort((a, b) => (b.rating?.average || 0) - (a.rating?.average || 0)); 
       window.tvTop250 = shuffleArray(all.slice(0, 250).map(s => ({
         id: s.id,
         title: s.name,
