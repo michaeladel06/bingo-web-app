@@ -21,35 +21,33 @@ const BingoAPI = (function() {
         const cached = getCache(cacheKey);
         if (cached) return cached;
 
-        try {
-            let finalUrl;
-            // Detect if we are on Netlify or Local
-            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            
-            if (isLocal) {
-                // LOCAL FALLBACK: Use a proxy so you can test locally
-                const ytsBase = `https://yts.mx/api/v2/${endpoint}`;
-                const qp = new URLSearchParams(params);
-                finalUrl = `https://corsproxy.io/?${encodeURIComponent(ytsBase + '?' + qp.toString())}`;
-            } else {
-                // NETLIFY PRODUCTION: Use your professional serverless function
-                const url = new URL(API_URL, window.location.origin);
-                url.searchParams.append("endpoint", endpoint);
-                for (const [k, v] of Object.entries(params)) {
-                    if (v !== undefined) url.searchParams.append(k, v);
-                }
-                finalUrl = url.toString();
-            }
+        // Construct the full YTS URL (for the proxy fallback)
+        const ytsBase = `https://yts.mx/api/v2/${endpoint}`;
+        const qp = new URLSearchParams(params);
+        const fullUrl = ytsBase + '?' + qp.toString();
 
-            const res = await fetch(finalUrl);
-            const data = await res.json();
-            if (data && data.status === 'ok') {
-                setCache(cacheKey, data);
-                return data;
+        // Try Netlify Function first, then Fallback Proxy
+        const attempts = [
+            `/.netlify/functions/api?endpoint=${endpoint}&${qp.toString()}`,
+            `https://corsproxy.io/?${encodeURIComponent(fullUrl)}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(fullUrl)}`
+        ];
+
+        for (const url of attempts) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) continue;
+                const data = await res.json();
+                if (data && data.status === 'ok') {
+                    setCache(cacheKey, data);
+                    return data;
+                }
+            } catch (e) {
+                console.warn("[BingoAPI] Fetch failed for URL:", url, e);
             }
-        } catch (e) {
-            console.error("[BingoAPI] Error:", e);
         }
+        
+        console.error("[BingoAPI] All fetch attempts failed dramaticaly.");
         return null;
     }
 
