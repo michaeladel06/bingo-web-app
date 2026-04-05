@@ -1,13 +1,11 @@
 /**
- * Bingo API Client - Pure Speed Edition
- * Direct-first, then instant fallback.
+ * Bingo API Client - Direct Fetch Setup
+ * Zero dependency on 3rd party proxies. Connects directly to YTS API.
  */
 
-const BingoAPI = (function() {
-    const PROXY = "https://corsproxy.io/?";
-    const YTS = "https://yts.mx/api/v2/";
+const BingoAPI = (function () {
     const TMDB_KEY = '0009fc071d648f0bdda45873071814bb';
-    const CACHE_PREFIX = "bingo_cache_";
+    const CACHE_PREFIX = "bingo_cache_v4_";
 
     function getCache(key) {
         try { const data = sessionStorage.getItem(CACHE_PREFIX + key); if (data) return JSON.parse(data); } catch (e) { }
@@ -17,34 +15,32 @@ const BingoAPI = (function() {
         try { sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify(data)); } catch (e) { }
     }
 
-    async function fetchYTS(endpoint) {
-        const cacheData = getCache(endpoint);
-        if (cacheData) return cacheData;
-        
+    async function fetchYTS(endpoint, params = {}) {
+        const cacheKey = endpoint + JSON.stringify(params);
+        const cached = getCache(cacheKey);
+        if (cached) return cached;
+
         try {
-            // Attempt 1: Direct (In case the browser/ISP allows it)
-            const dRes = await fetch(YTS + endpoint, { mode: 'cors' }).catch(() => null);
-            if (dRes && dRes.ok) {
-                const dData = await dRes.json();
-                if (dData && dData.status === 'ok') { setCache(endpoint, dData); return dData; }
+            const url = new URL(`https://yts.mx/api/v2/${endpoint}`);
+            for (const [k, v] of Object.entries(params)) {
+                if (v !== undefined) url.searchParams.append(k, v);
             }
 
-            // Attempt 2: Instant Proxy Fallback (Proven to work)
-            const pRes = await fetch(PROXY + encodeURIComponent(YTS + endpoint));
-            if (pRes.ok) {
-                const pData = await pRes.json();
-                if (pData && pData.status === 'ok') { setCache(endpoint, pData); return pData; }
+            const res = await fetch(url.toString());
+            const data = await res.json();
+            if (data && data.status === 'ok') {
+                setCache(cacheKey, data);
+                return data;
             }
-        } catch (e) { console.error("[Bingo] API Error:", e); }
+        } catch (e) {
+            console.error("[BingoAPI] Error:", e);
+        }
         return null;
     }
 
     return {
-        async browseMovies(params) {
-            const qp = new URLSearchParams({ limit: params.limit || 20, page: params.page || 1, sort_by: params.sort_by || 'download_count', order_by: 'desc' });
-            if (params.genre && params.genre !== 'all') qp.set('genre', params.genre);
-            if (params.q) qp.set('query_term', params.q);
-            const data = await fetchYTS(`list_movies.json?${qp.toString()}`);
+        async browseMovies({ genre = 'all', sort_by = 'download_count', page = 1, limit = 20, q }) {
+            const data = await fetchYTS("list_movies.json", { limit, page, sort_by, query_term: q, genre: genre === 'all' ? undefined : genre });
             const movies = data?.data?.movies || [];
             return {
                 movies: movies.map(m => ({
@@ -57,24 +53,41 @@ const BingoAPI = (function() {
         async search(query, genre = 'all', sort_by = 'download_count') { return this.browseMovies({ q: query, genre, sort_by }); },
         async getSuggestions(query) {
             if (!query) return [];
-            const data = await fetchYTS(`list_movies.json?query_term=${encodeURIComponent(query)}&limit=8&sort_by=download_count`);
+            const data = await fetchYTS("list_movies.json", { query_term: query, limit: 8, sort_by: 'download_count' });
             return (data?.data?.movies || []).map(m => ({
                 id: m.id, title: m.title, year: m.year, rating: m.rating, image: m.small_cover_image, type: 'movie'
             }));
         },
         async getMovieDetails(id) {
             const [detData, suggData] = await Promise.all([
-                fetchYTS(`movie_details.json?movie_id=${id}&with_cast=true`),
-                fetchYTS(`movie_suggestions.json?movie_id=${id}`).catch(() => null)
+                fetchYTS("movie_details.json", { movie_id: id, with_cast: 'true' }),
+                fetchYTS("movie_suggestions.json", { movie_id: id }).catch(() => null)
             ]);
+
             const m = detData?.data?.movie;
             if (!m) return null;
+
             let similar = (suggData?.data?.movies || []).map(s => ({ id: s.id, title: s.title, year: s.year, rating: s.rating, image: s.medium_cover_image }));
             let castList = (m.cast || []).map(c => ({ name: c.name, character: c.character_name, image: c.url_small_image }));
+            let director = { name: 'Unknown', image: null };
+
+            try {
+                const tmdbRes = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.title)}&year=${m.year}`).then(r => r.json());
+                const hit = tmdbRes.results?.[0];
+                if (hit) {
+                    const credits = await fetch(`https://api.themoviedb.org/3/movie/${hit.id}?api_key=${TMDB_KEY}&append_to_response=credits`).then(r => r.json());
+                    if (credits.credits) {
+                        castList = credits.credits.cast.slice(0, 20).map(c => ({ name: c.name, character: c.character, image: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : null }));
+                        const dir = credits.credits.crew.find(cr => cr.job === 'Director');
+                        if (dir) director = { name: dir.name, image: dir.profile_path ? `https://image.tmdb.org/t/p/w185${dir.profile_path}` : null };
+                    }
+                }
+            } catch (e) { }
+
             return {
                 id: m.id, imdb_code: m.imdb_code, title: m.title, year: m.year, rating: m.rating, runtime: m.runtime,
                 genres: m.genres, summary: m.description_full || m.summary, yt_trailer_code: m.yt_trailer_code,
-                image: m.large_cover_image || m.medium_cover_image, background: m.background_image, cast: castList, similar: similar
+                image: m.large_cover_image || m.medium_cover_image, background: m.background_image, cast: castList, director: director, similar: similar
             };
         }
     };
@@ -82,9 +95,10 @@ const BingoAPI = (function() {
 
 window.safeFetch = async (endpoint) => {
     try {
-        const url = new URL(endpoint, 'http://localhost/');
-        const path = url.pathname.replace(/^\//, ''); 
+        const url = new URL(endpoint, window.location.origin);
+        const path = url.pathname.replace(/^\//, '');
         const params = Object.fromEntries(url.searchParams.entries());
+
         if (path.startsWith('browse')) return await BingoAPI.browseMovies(params);
         if (path.startsWith('search')) return await BingoAPI.search(params.q, params.genre, params.sort_by);
         if (path.startsWith('suggestions')) return await BingoAPI.getSuggestions(params.q);
