@@ -1,15 +1,13 @@
 /**
- * Bingo API Client - Original Turbo Speed
- * Hits the fastest mirrors instantly. No server delays.
+ * Bingo API Client - Pure Speed Edition
+ * Direct-first, then instant fallback.
  */
 
 const BingoAPI = (function() {
+    const PROXY = "https://corsproxy.io/?";
+    const YTS = "https://yts.mx/api/v2/";
     const TMDB_KEY = '0009fc071d648f0bdda45873071814bb';
     const CACHE_PREFIX = "bingo_cache_";
-
-    // The fastest mirrors and proxies that worked for you before
-    const MIRRORS = ["https://yts.mx/api/v2/", "https://yts.pm/api/v2/"];
-    const PROXIES = ["https://corsproxy.io/?", "https://api.allorigins.win/raw?url="];
 
     function getCache(key) {
         try { const data = sessionStorage.getItem(CACHE_PREFIX + key); if (data) return JSON.parse(data); } catch (e) { }
@@ -22,32 +20,22 @@ const BingoAPI = (function() {
     async function fetchYTS(endpoint) {
         const cacheData = getCache(endpoint);
         if (cacheData) return cacheData;
-
-        const controllers = [];
-        const attempts = [];
-
-        // Race across all mirrors and proxies for maximum speed
-        for (const proxy of PROXIES) {
-            for (const mirror of MIRRORS) {
-                const controller = new AbortController();
-                controllers.push(controller);
-                const attempt = (async () => {
-                    const res = await fetch(proxy + encodeURIComponent(mirror + endpoint), { signal: controller.signal });
-                    if (!res.ok) throw new Error("Slow");
-                    const data = await res.json();
-                    if (data && data.status === 'ok') return data;
-                    throw new Error("Invalid");
-                })();
-                attempts.push(attempt);
-            }
-        }
-
+        
         try {
-            const fastest = await Promise.any(attempts);
-            controllers.forEach(c => c.abort()); // Success: Kill other slow attempts
-            setCache(endpoint, fastest);
-            return fastest;
-        } catch (e) { console.error("[Bingo] All mirrors failed.", e); }
+            // Attempt 1: Direct (In case the browser/ISP allows it)
+            const dRes = await fetch(YTS + endpoint, { mode: 'cors' }).catch(() => null);
+            if (dRes && dRes.ok) {
+                const dData = await dRes.json();
+                if (dData && dData.status === 'ok') { setCache(endpoint, dData); return dData; }
+            }
+
+            // Attempt 2: Instant Proxy Fallback (Proven to work)
+            const pRes = await fetch(PROXY + encodeURIComponent(YTS + endpoint));
+            if (pRes.ok) {
+                const pData = await pRes.json();
+                if (pData && pData.status === 'ok') { setCache(endpoint, pData); return pData; }
+            }
+        } catch (e) { console.error("[Bingo] API Error:", e); }
         return null;
     }
 
