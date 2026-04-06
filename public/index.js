@@ -1,3 +1,7 @@
+const API = window.location.protocol === "file:" || window.location.origin === "null"
+  ? "http://localhost:3000"
+  : window.location.origin;
+
 let currentMovie = null;
 let currentHeroMovie = null;
 let heroMovies = [];

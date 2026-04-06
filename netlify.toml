@@ -2,10 +2,37 @@
   publish = "public"
   functions = "netlify/functions"
 
-# 🚀 Catch-all redirect to our Express serverless function
-# This ensures /browse, /search, /details, etc. are all handled by the API.
-# Netlify will still serve physical files (like index.html or movie.css) from 'public' first.
+# Disable pretty URLs so /search.html stays at /search.html
+# and doesn't conflict with the /search API endpoint
+[build.processing.html]
+  pretty_urls = false
 
+# ── API routes: force these to the function even if a static file exists ──
+[[redirects]]
+  from = "/browse"
+  to = "/.netlify/functions/server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/search"
+  to = "/.netlify/functions/server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/details"
+  to = "/.netlify/functions/server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/suggestions"
+  to = "/.netlify/functions/server"
+  status = 200
+  force = true
+
+# ── Fallback for everything else ──
 [[redirects]]
   from = "/*"
   to = "/.netlify/functions/server"

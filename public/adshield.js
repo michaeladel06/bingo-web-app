@@ -7,8 +7,16 @@
     console.log(`%c[AdShield] ${msg}`, "color: #ff1a17; font-weight: bold;");
 
   // --- 1. Global API Protection ---
-  const block = function () {
-    log("Blocked popup/dialog attempt");
+  // Capture native open before overriding — so we can open & instantly close anything that slips through
+  const _nativeOpen = window.open.bind(window);
+
+  const block = function (url, target) {
+    log("Blocked popup/new-tab attempt: " + (url || ''));
+    // Try to open and immediately close to prevent flash
+    try {
+      const w = _nativeOpen(url, target);
+      if (w) { w.close(); }
+    } catch(e) {}
     return null;
   };
 
@@ -121,10 +129,21 @@
   let lastBlur = 0;
   window.addEventListener("blur", () => {
     lastBlur = Date.now();
-    // If we lose focus while an iframe is active, an ad likely popped up
+    // If we lose focus while an iframe is active, an ad likely popped up — refocus instantly
     if (document.activeElement && document.activeElement.tagName === "IFRAME") {
-      log("Potential popup detected via blur - Re-focusing");
-      setTimeout(() => window.focus(), 100);
+      log("Popup detected via iframe blur - instant refocus");
+      document.activeElement.blur(); // pull focus out of iframe immediately
+      window.focus();                // grab focus back with zero delay
+    }
+  });
+
+  // --- 5b. Visibility Change Shield ---
+  // The moment this tab becomes hidden, yank focus back — no delay
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      log("Tab hidden — killing popup instantly");
+      window.focus();
+      try { document.documentElement.focus(); } catch(e) {}
     }
   });
 

@@ -1,3 +1,7 @@
+const API = window.location.protocol === "file:" || window.location.origin === "null"
+    ? "http://localhost:3000"
+    : window.location.origin;
+
 const TVMAZE_API = "https://api.tvmaze.com";
 let seriesPage = 0;
 let isSeriesLoading = false;

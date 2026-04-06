@@ -1,4 +1,8 @@
 // ====== UI & NAVIGATION LOGIC ====== //
+const API = window.location.protocol === "file:" || window.location.origin === "null"
+    ? "http://localhost:3000"
+    : window.location.origin;
+
 window.toggleSidebar = () => {
     const sidebar = document.querySelector(".sidebar");
     const isCollapsed = sidebar.classList.toggle("collapsed");
@@ -297,9 +301,14 @@ async function openPlayer(movie) {
         iframe.style.pointerEvents = "auto";
 
         const trigger = () => {
-            if (document.activeElement === iframe && !playerStarted) {
+            // Only start playback if the page is still visible (not hidden by a new tab/popup)
+            if (document.activeElement === iframe && !playerStarted && document.visibilityState === 'visible') {
                 startPlayback();
                 window.removeEventListener("blur", trigger);
+            } else if (document.visibilityState === 'hidden') {
+                // A new tab/ad popped — do NOT start playback, refocus instead
+                window.removeEventListener("blur", trigger);
+                setTimeout(() => window.focus(), 100);
             }
         };
         window.addEventListener("blur", trigger);

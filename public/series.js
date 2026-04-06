@@ -1,5 +1,9 @@
 // ====== SERIES DETAILS — series.js ====== //
 
+const API = window.location.protocol === "file:" || window.location.origin === "null"
+  ? "http://localhost:3000"
+  : window.location.origin;
+
 // ── UI Helpers ──
 window.toggleSidebar = () => {
   const sidebar = document.querySelector(".sidebar");
