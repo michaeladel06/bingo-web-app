@@ -270,6 +270,8 @@ function startPlayback() {
     const iframe = document.getElementById("movie-iframe");
     const spin = document.getElementById("player-spinner");
     const playSvg = document.getElementById("player-play-svg");
+    const shield = document.getElementById("iframe-shield");
+    const interaction = document.getElementById("player-interaction-layer");
 
     if (playSvg) {
         playSvg.style.opacity = "0";
@@ -285,6 +287,21 @@ function startPlayback() {
         spin.style.opacity = "0";
         setTimeout(() => spin.style.display = "none", 1200);
     }
+
+    // Buffer Click Shield: Keep interaction layer active but transparent.
+    // The first click on the player clears this shield instead of hitting the iframe ad.
+    if (interaction) {
+        interaction.style.background = "transparent";
+        interaction.style.backdropFilter = "none";
+        const clearShield = (e) => {
+            if (e) e.stopPropagation();
+            interaction.style.display = "none";
+            interaction.style.pointerEvents = "none";
+        };
+        interaction.onclick = clearShield;
+        interaction.addEventListener('touchstart', clearShield, { once: true, passive: false });
+    }
+
     if (iframe) iframe.style.opacity = "1";
     trackWatchTime();
 }

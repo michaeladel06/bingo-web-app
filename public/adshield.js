@@ -143,18 +143,19 @@
     }
   });
 
-  // --- 5b. Visibility Change Shield (Desktop only) ---
-  // On mobile, the tab naturally goes hidden when the native video player opens — don't fight it
-  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-  if (!isTouchDevice) {
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        log("Tab hidden — killing popup instantly");
-        window.focus();
-        try { document.documentElement.focus(); } catch(e) {}
-      }
-    });
-  }
+  // --- 5b. Visibility Change Shield (Universal) ---
+  // If the document becomes hidden, an ad likely opened a new tab/window
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      log("Document hidden — Ad or new tab detected. Pulling focus back.");
+      // Attempt to bounce the user back instantly
+      window.focus();
+      try { document.documentElement.focus(); } catch(e) {}
+      
+      // On some browsers, alert() or small delays can help "break" the transition to the new tab
+      // but they are annoying. We'll stick to focus and maybe a console trick.
+    }
+  });
 
   // --- 6. History & Redirect Protection ---
   const originalPushState = history.pushState;

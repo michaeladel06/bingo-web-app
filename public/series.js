@@ -480,35 +480,50 @@ async function openPlayer(series) {
 }
 
 window.startPlayback = () => {
-  if (playerStarted) return;
-  playerStarted = true;
-  const intro = document.getElementById("player-intro-layer");
-  const iframe = document.getElementById("movie-iframe");
-  const spin = document.getElementById("player-spinner");
-  const playSvg = document.getElementById("player-play-svg");
-  const shield = document.getElementById("iframe-shield");
+    if (playerStarted) return;
+    playerStarted = true;
+    const intro = document.getElementById("player-intro-layer");
+    const iframe = document.getElementById("movie-iframe");
+    const spin = document.getElementById("player-spinner");
+    const playSvg = document.getElementById("player-play-svg");
+    const shield = document.getElementById("iframe-shield");
+    const interaction = document.getElementById("player-interaction-layer");
 
-  if (playSvg) {
-      playSvg.style.opacity = "0";
-      setTimeout(() => playSvg.style.display = "none", 400);
-  }
+    if (playSvg) {
+        playSvg.style.opacity = "0";
+        setTimeout(() => playSvg.style.display = "none", 400);
+    }
 
-  // Direct reveal like in movie.js
-  if (intro) {
-      intro.style.opacity = "0";
-      setTimeout(() => intro.style.display = "none", 1200);
-  }
-  if (spin) {
-      spin.style.opacity = "0";
-      setTimeout(() => spin.style.display = "none", 1200);
-  }
-  if (iframe) iframe.style.opacity = "1";
-  if (shield) shield.style.display = "none";
-  
-  const nextBtn = document.getElementById("next-source-btn");
-  if (nextBtn) nextBtn.style.display = "flex";
-  
-  trackWatchTime();
+    // Direct reveal
+    if (intro) {
+        intro.style.opacity = "0";
+        setTimeout(() => intro.style.display = "none", 1200);
+    }
+    if (spin) {
+        spin.style.opacity = "0";
+        setTimeout(() => spin.style.display = "none", 1200);
+    }
+
+    // Buffer Click Shield: One invisible click to clear potential ad triggers
+    if (interaction) {
+        interaction.style.background = "transparent";
+        interaction.style.backdropFilter = "none";
+        const clearShield = (e) => {
+            if (e) e.stopPropagation();
+            interaction.style.display = "none";
+            interaction.style.pointerEvents = "none";
+        };
+        interaction.onclick = clearShield;
+        interaction.addEventListener('touchstart', clearShield, { once: true, passive: false });
+    }
+
+    if (iframe) iframe.style.opacity = "1";
+    if (shield) shield.style.display = "none";
+    
+    const nextBtn = document.getElementById("next-source-btn");
+    if (nextBtn) nextBtn.style.display = "flex";
+    
+    trackWatchTime();
 };
 
 window.closePlayer = () => {
