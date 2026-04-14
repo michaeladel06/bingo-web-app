@@ -527,47 +527,46 @@ function loadPlayerSource(series) {
     iframe.onload = () => {
         const spinner = document.getElementById("player-spinner");
         const playSvg = document.getElementById("player-play-svg");
-        const intro = document.getElementById("player-intro-layer");
         const interLayer = document.getElementById("player-interaction-layer");
 
         if (spinner) { spinner.style.opacity = "0"; setTimeout(() => spinner.style.display = "none", 400); }
 
-        const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
-
-        if (isMobile) {
-            // On mobile: show iframe directly, do NOT block with overlay
-            if (playSvg) playSvg.style.display = "none";
-            if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.zIndex = "-1"; }
-            iframe.style.opacity = "1";
-            iframe.style.pointerEvents = "auto";
-            // Dismiss intro overlay after a short delay
-            setTimeout(() => {
-                if (intro) { intro.style.opacity = "0"; intro.style.pointerEvents = "none"; setTimeout(() => intro.style.display = "none", 500); }
-                trackWatchTime();
-                playerStarted = true;
-            }, 800);
-        } else {
-            // Desktop: show play button, wait for focus/blur
-            if (playSvg) { playSvg.style.display = "block"; setTimeout(() => { playSvg.style.opacity = "1"; }, 50); }
-            if (interLayer) {
-                interLayer.style.pointerEvents = "auto";
-                interLayer.style.zIndex = "100";
-                interLayer.onclick = () => {
-                    if (!playerStarted) startPlayback();
-                };
-                interLayer.style.cursor = "pointer";
-            }
-            iframe.style.opacity = "0.001";
-            iframe.style.pointerEvents = "auto";
-
-            const trigger = () => {
-                if (document.activeElement === iframe && !playerStarted) {
-                    startPlayback();
-                    window.removeEventListener("blur", trigger);
-                }
-            };
-            window.addEventListener("blur", trigger);
+        // Show play button on both mobile and desktop
+        if (playSvg) {
+            playSvg.style.display = "block";
+            setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
         }
+
+        // Iframe loads hidden behind overlay
+        iframe.style.opacity = "0.001";
+        iframe.style.pointerEvents = "auto";
+
+        // Interaction layer on top — tap/click starts playback
+        if (interLayer) {
+            interLayer.style.pointerEvents = "auto";
+            interLayer.style.zIndex = "100";
+            interLayer.style.cursor = "pointer";
+
+            // Desktop: click starts playback
+            interLayer.onclick = () => {
+                if (!playerStarted) startPlayback();
+            };
+
+            // Mobile: touchstart starts playback (faster response)
+            interLayer.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (!playerStarted) startPlayback();
+            }, { once: true, passive: false });
+        }
+
+        // Desktop fallback: blur event
+        const trigger = () => {
+            if (document.activeElement === iframe && !playerStarted) {
+                startPlayback();
+                window.removeEventListener("blur", trigger);
+            }
+        };
+        window.addEventListener("blur", trigger);
     };
 }
 

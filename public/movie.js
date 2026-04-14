@@ -333,46 +333,42 @@ async function openPlayer(movie) {
             spinner.style.opacity = "0";
             setTimeout(() => spinner.style.display = "none", 400);
         }
-
-        const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
-
-        if (isMobile) {
-            // Mobile: show iframe directly, push interaction layer behind it
-            if (playSvg) playSvg.style.display = "none";
-            if (interaction) { interaction.style.pointerEvents = "none"; interaction.style.zIndex = "-1"; }
-            iframe.style.opacity = "1";
-            iframe.style.pointerEvents = "auto";
-            // Dismiss intro overlay
-            setTimeout(() => {
-                if (intro) { intro.style.opacity = "0"; intro.style.pointerEvents = "none"; setTimeout(() => intro.style.display = "none", 500); }
-                trackWatchTime();
-                playerStarted = true;
-            }, 800);
-        } else {
-            // Desktop: show play button overlay, wait for click via blur
-            if (playSvg) { 
-                playSvg.style.display = "block"; 
-                setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
-            }
-            if (interaction) {
-                interaction.style.pointerEvents = "auto";
-                interaction.style.zIndex = "100";
-                interaction.onclick = () => {
-                    if (!playerStarted) startPlayback();
-                };
-                interaction.style.cursor = "pointer";
-            }
-            iframe.style.opacity = "0.001";
-            iframe.style.pointerEvents = "auto";
-
-            const trigger = () => {
-                if (document.activeElement === iframe && !playerStarted && document.visibilityState === 'visible') {
-                    startPlayback();
-                    window.removeEventListener("blur", trigger);
-                }
-            };
-            window.addEventListener("blur", trigger);
+        // Show play button on both mobile and desktop
+        if (playSvg) {
+            playSvg.style.display = "block";
+            setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
         }
+
+        // Iframe loads hidden behind overlay
+        iframe.style.opacity = "0.001";
+        iframe.style.pointerEvents = "auto";
+
+        // Interaction layer sits on top — tap/click starts playback
+        if (interaction) {
+            interaction.style.pointerEvents = "auto";
+            interaction.style.zIndex = "100";
+            interaction.style.cursor = "pointer";
+
+            // Desktop: click starts playback
+            interaction.onclick = () => {
+                if (!playerStarted) startPlayback();
+            };
+
+            // Mobile: touchstart also starts playback (faster response)
+            interaction.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (!playerStarted) startPlayback();
+            }, { once: true, passive: false });
+        }
+
+        // Desktop fallback: blur event when iframe gains focus
+        const trigger = () => {
+            if (document.activeElement === iframe && !playerStarted && document.visibilityState === 'visible') {
+                startPlayback();
+                window.removeEventListener("blur", trigger);
+            }
+        };
+        window.addEventListener("blur", trigger);
     };
 }
 
