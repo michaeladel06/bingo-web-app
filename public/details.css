@@ -2071,16 +2071,29 @@
     min-width: 0;
   }
 
+  .crew-row {
+    flex-direction: column !important;
+    gap: 32px !important;
+  }
+
+  .crew-director {
+    margin-bottom: 0;
+  }
+
   .crew-cast-section {
     width: 100%;
   }
 
   .crew-cast-scroller {
-    display: block;
+    display: flex !important;
+    align-items: center;
+    position: relative;
+    width: 100%;
   }
 
   .crew-cast-track {
     display: flex !important;
+    flex: 1;
     gap: 16px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
@@ -2096,7 +2109,18 @@
   }
 
   .crew-cast-scroll-btn {
-    display: flex !important; /* Restore scroll buttons on mobile */
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    color: #fff;
+    cursor: pointer;
+    flex-shrink: 0;
+    z-index: 5;
   }
 
   .cast-card {
