@@ -137,9 +137,6 @@
     lastBlur = Date.now();
     // If we lose focus while an iframe is active, an ad likely popped up
     if (document.activeElement && document.activeElement.tagName === "IFRAME") {
-      // Don't kill focus if it's the movie player - some players need a one-time popup to start
-      if (document.activeElement.id === "movie-iframe") return;
-      
       log("Popup detected via iframe blur - instant refocus");
       document.activeElement.blur(); 
       window.focus();                
