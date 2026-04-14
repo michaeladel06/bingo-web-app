@@ -22,9 +22,18 @@ const genres = ["All", "Action", "Adventure", "Anime", "Comedy", "Crime", "Docum
 
 // Persistence & Helper logic
 function toggleSidebar() {
-    const sidebar = document.querySelector(".sidebar");
+  const sidebar = document.querySelector(".sidebar");
+  const main = document.querySelector(".main");
+  if (window.innerWidth <= 768) {
+    sidebar.classList.toggle("mobile-open");
+    document.body.style.overflow = sidebar.classList.contains("mobile-open") ? "hidden" : "";
+  } else {
     const isCollapsed = sidebar.classList.toggle("collapsed");
     localStorage.setItem("sidebarCollapsed", isCollapsed);
+    if (main) {
+      main.style.marginLeft = isCollapsed ? "84px" : "260px";
+    }
+  }
 }
 
 window.toggleDropdown = (id) => {

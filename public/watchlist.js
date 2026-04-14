@@ -6,7 +6,14 @@ const searchCache = {};
 let searchDebounce = null;
 let searchController = null;
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    // Check if user is logged in
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) {
+        window.location.href = 'signin.html';
+        return;
+    }
+
     if (localStorage.getItem('sidebarCollapsed') === 'true') {
         document.querySelector(".sidebar").classList.add("collapsed");
         const main = document.querySelector(".main");
@@ -28,11 +35,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // ===== SIDEBAR =====
 function toggleSidebar() {
-    const sidebar = document.querySelector(".sidebar");
-    const main = document.querySelector(".main");
+  const sidebar = document.querySelector(".sidebar");
+  const main = document.querySelector(".main");
+  if (window.innerWidth <= 768) {
+    sidebar.classList.toggle("mobile-open");
+    document.body.style.overflow = sidebar.classList.contains("mobile-open") ? "hidden" : "";
+  } else {
     const isCollapsed = sidebar.classList.toggle("collapsed");
     localStorage.setItem("sidebarCollapsed", isCollapsed);
-    if (main) main.style.marginLeft = isCollapsed ? "84px" : "260px";
+    if (main) {
+      main.style.marginLeft = isCollapsed ? "84px" : "260px";
+    }
+  }
 }
 
 // ===== THEME =====
@@ -47,7 +61,7 @@ function toggleTheme() {
 }
 
 function makeCard(m) {
-    const url = m.type === 'tv' ? `series.html?id=${m.id}` : `movie.html?id=${m.id}`;
+    const url = m.type === 'tv' ? `series.html?id=${m.content_id}` : `movie.html?id=${m.content_id}`;
 
     return `
         <div class="movie-card" style="position:relative;">
@@ -60,7 +74,7 @@ function makeCard(m) {
             <div class="card-info">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
                     <div class="card-title" onclick="window.location.href='${url}'" style="cursor:pointer;flex:1;">${m.title}</div>
-                    <button onclick="removeFromWatchlist(${m.id}, '${m.type}')" style="background:none;border:none;color:var(--text-dim);font-size:0.7rem;cursor:pointer;padding:0;font-weight:600;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text-dim)'">REMOVE</button>
+                    <button onclick="removeFromWatchlist('${m.content_id}', '${m.type}')" style="background:none;border:none;color:var(--text-dim);font-size:0.7rem;cursor:pointer;padding:0;font-weight:600;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text-dim)'">REMOVE</button>
                 </div>
                 <div class="card-meta">
                     <span>${m.year || ''}</span>
@@ -92,8 +106,16 @@ function makeCard(m) {
 }
 
 // ===== WATCHLIST RENDER =====
-function renderWatchlist() {
-    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+async function renderWatchlist() {
+    const { data: list, error } = await window.supabase
+        .from('watchlist')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error("Error fetching watchlist:", error.message);
+        return;
+    }
 
     const movies = list.filter(m => m.type === 'movie');
     const series = list.filter(m => m.type === 'tv');
@@ -162,16 +184,33 @@ function renderWatchlist() {
     }
 }
 
-function removeFromWatchlist(id, type) {
-    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    list = list.filter(i => !(i.id == id && i.type === type));
-    localStorage.setItem("watchlist", JSON.stringify(list));
+async function removeFromWatchlist(contentId, type) {
+    const { error } = await window.supabase
+        .from('watchlist')
+        .delete()
+        .match({ content_id: contentId, type: type });
+
+    if (error) {
+        console.error("Error removing from watchlist:", error.message);
+        return;
+    }
     renderWatchlist();
 }
 
-function clearWatchlist() {
+async function clearWatchlist() {
     if (confirm("Clear your entire watchlist?")) {
-        localStorage.setItem("watchlist", "[]");
+        const { data: { user } } = await window.supabase.auth.getUser();
+        if (!user) return;
+
+        const { error } = await window.supabase
+            .from('watchlist')
+            .delete()
+            .match({ user_id: user.id });
+
+        if (error) {
+            console.error("Error clearing watchlist:", error.message);
+            return;
+        }
         renderWatchlist();
     }
 }
@@ -247,3 +286,4 @@ document.addEventListener("click", (e) => {
     const suggestionsEl = document.getElementById("searchSuggestions");
     if (suggestionsEl && !e.target.closest(".search-bar-wrap")) suggestionsEl.style.display = "none";
 });
+

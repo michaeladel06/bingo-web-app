@@ -29,135 +29,70 @@
 
   <!-- ===== SIDEBAR ===== -->
   <aside class="sidebar">
-    <div class="logo">
-      <div class="logo-icon">B</div>
-      <span class="logo-text">Bingo</span>
-    </div>
-
-    <div class="nav-section" style="padding: 0 16px;">
-      <div class="nav-section-label">News Feed</div>
-      <a id="nav-browse" href="index.html" class="nav-item">
-        <script>if (window.activeNavId === 'nav-browse') document.getElementById('nav-browse').classList.add('active');</script>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="m16.2 7.8-2 5.6-5.6 2 2-5.6 5.6-2z" />
-        </svg>
-        <span class="nav-label">Browse</span>
-      </a>
-      <a id="nav-movies" href="movie_browse.html" class="nav-item">
-        <script>if (window.activeNavId === 'nav-movies') document.getElementById('nav-movies').classList.add('active');</script>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path
-            d="M19.82 2H4.18C2.97 2 2 2.97 2 4.18v15.64C2 21.03 2.97 22 4.18 22h15.64c1.21 0 2.18-.97 2.18-2.18V4.18C22 2.97 21.03 2 19.82 2z" />
-          <path d="M7 2v20" />
-          <path d="M17 2v20" />
-          <path d="M2 7h5" />
-          <path d="M2 17h5" />
-          <path d="M17 17h5" />
-          <path d="M17 7h5" />
-          <path d="M7 12h10" />
-        </svg>
-        <span class="nav-label">Movies</span>
-      </a>
-      <a id="nav-series" href="series_browse.html" class="nav-item">
-        <script>if (window.activeNavId === 'nav-series') document.getElementById('nav-series').classList.add('active');</script>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round">
-          <rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
-          <path d="m17 2-5 5-5-5" />
-        </svg>
-        <span class="nav-label">Series</span>
-      </a>
-      <a id="nav-videos" href="#" class="nav-item">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="m22 8-6 4 6 4V8Z" />
-          <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
-        </svg>
-        <span class="nav-label">Your Videos</span>
-      </a>
-      <a id="nav-watchlist" href="watchlist.html" class="nav-item">
-        <script>if (window.location.pathname.endsWith('watchlist.html')) document.getElementById('nav-watchlist').classList.add('active');</script>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M11 12H3" />
-          <path d="M16 6H3" />
-          <path d="M16 18H3" />
-          <path d="M18 9v6" />
-          <path d="M21 12h-6" />
-        </svg>
-        <span class="nav-label">Playlist</span>
-      </a>
-    </div>
-
-    <div class="sidebar-nav">
-      <div class="nav-section">
-        <div class="nav-section-label">Following</div>
-        <div class="following-list">
-          <div class="following-user">
-            <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop"
-              class="following-avatar" alt="">
-            <span class="following-user-name">Ikako.t</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-              style="opacity: 0.5;">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-              <path d="M1.42 9a16 16 0 0 1 21.16 0" />
-              <path d="M8.59 16.11a6 6 0 0 1 6.82 0" />
-              <line x1="12" y1="20" x2="12" y2="20" />
-            </svg>
-          </div>
-          <div class="following-user">
-            <img src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=100&h=100&fit=crop"
-              class="following-avatar" alt="">
-            <span class="following-user-name">Nick.B</span>
-            <span class="status-dot"></span>
-          </div>
-          <div class="following-user">
-            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop"
-              class="following-avatar" alt="">
-            <span class="following-user-name">Vika.J</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-              style="opacity: 0.5;">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-              <path d="M1.42 9a16 16 0 0 1 21.16 0" />
-              <path d="M8.59 16.11a6 6 0 0 1 6.82 0" />
-              <line x1="12" y1="20" x2="12" y2="20" />
-            </svg>
-          </div>
-          <div class="following-user">
-            <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop"
-              class="following-avatar" alt="">
-            <span class="following-user-name">Alesanda.B</span>
-            <span class="status-dot"></span>
-          </div>
-          <div class="following-user" style="padding-top: 12px; opacity: 0.8;">
-            <div class="following-avatar"
-              style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </div>
-            <span class="following-user-name">Load more</span>
-          </div>
+        <div class="logo">
+            <div class="logo-icon">B</div>
+            <span class="logo-text">Bingo</span>
         </div>
-      </div>
-    </div>
 
-    <div class="sidebar-footer">
-      <button class="nav-item logout-btn" onclick="window.location.href='index.html'"
-        style="margin-top: 0; color: var(--text-dim);">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" style="color: var(--red);">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <polyline points="16 17 21 12 16 7" />
-          <line x1="21" y1="12" x2="9" y2="12" />
-        </svg>
-        <span class="nav-label">Log Out</span>
-      </button>
-    </div>
-  </aside>
+        <div class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-label">News Feed</div>
+                <a id="nav-browse" href="index.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-browse') document.getElementById('nav-browse').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2 5.6-5.6 2 2-5.6 5.6-2z"/></svg>
+                    <span class="nav-label">Browse</span>
+                </a>
+                <a id="nav-movies" href="movie_browse.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-movies') document.getElementById('nav-movies').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.82 2H4.18C2.97 2 2 2.97 2 4.18v15.64C2 21.03 2.97 22 4.18 22h15.64c1.21 0 2.18-.97 2.18-2.18V4.18C22 2.97 21.03 2 19.82 2z"/><path d="M7 2v20"/><path d="M17 2v20"/><path d="M2 7h5"/><path d="M2 17h5"/><path d="M17 17h5"/><path d="M17 7h5"/><path d="M7 12h10"/></svg>
+                    <span class="nav-label">Movies</span>
+                </a>
+                <a id="nav-series" href="series_browse.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-series') document.getElementById('nav-series').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><path d="m17 2-5 5-5-5"/></svg>
+                    <span class="nav-label">Series</span>
+                </a>
+                <a id="nav-videos" href="#" class="nav-item">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+                    <span class="nav-label">Your Videos</span>
+                </a>
+                <a id="nav-watchlist" href="watchlist.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-watchlist' || window.location.pathname.endsWith('watchlist.html')) document.getElementById('nav-watchlist').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+                    <span class="nav-label">Playlist</span>
+                </a>
+            </div>
+
+            <div class="nav-section friends-section">
+                <div class="nav-section-label friends-header">
+                    <span>Friends</span>
+                    
+                </div>
+                <div class="friends-list" id="friendsList">
+                    <!-- Dynamic Friends List -->
+                    <div class="sidebar-skeleton-friend"></div>
+                    <div class="sidebar-skeleton-friend"></div>
+                </div>
+                <div class="friends-user load-more-item" id="loadMoreFriendsBtn" onclick="expandFriends()" style="display: none;">
+                    <div class="friends-avatar" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                    <span class="friends-user-name">Load more</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="settings.html" class="nav-item" style="margin-bottom: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="nav-label">Settings</span>
+            </a>
+            <button class="nav-item logout-btn" onclick="window.supabase.auth.signOut().then(() => window.location.href='signin.html')" style="margin-top: 0; color: var(--text-dim);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--red);"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span class="nav-label">Log Out</span>
+            </button>
+        </div>
+    </aside>
 
   <!-- ===== MAIN ===== -->
   <div class="main">

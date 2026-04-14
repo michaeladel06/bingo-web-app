@@ -552,3 +552,43 @@
 .credit-group:hover {
     border-color: rgba(255, 255, 255, 0.4);
 }
+/* Mobile Hero & Grid */
+@media (max-width: 768px) {
+  .hero {
+    height: 380px;
+    border-radius: 20px;
+  }
+  .hero-content {
+    max-width: 90%;
+    padding: 24px 20px;
+  }
+  .hero-title {
+    font-size: 2rem;
+  }
+  .hero-subtitle {
+    font-size: 0.9rem;
+  }
+  .hero-watch-btn {
+    padding: 10px 24px;
+    font-size: 0.95rem;
+  }
+  .hero-thumbs {
+    display: none;
+  }
+  .movie-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 16px;
+  }
+  .card-title {
+    font-size: 0.8rem;
+  }
+  .card-meta {
+    font-size: 0.75rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .page-content {
+    padding: 0 16px 24px;
+  }
+}

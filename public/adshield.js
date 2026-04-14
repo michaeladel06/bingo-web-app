@@ -57,6 +57,10 @@
     true,
   );
 
+  // Prevents scripts like 'disable-devtool' from clearing our logs
+  const _origClear = console.clear.bind(console);
+  console.clear = () => log("Prevented script from clearing console.");
+
   // --- 3. DOM Integrity Monitor ---
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((m) => {
@@ -91,12 +95,14 @@
             "analytic",
             "click",
             "doubleclick",
+            "disable-devtool",
+            "devtools-detector"
           ];
           if (
             skechy.some((s) => node.src.includes(s)) &&
             !node.src.includes("webtorrent")
           ) {
-            log(`Blocked sketchy script: ${node.src}`);
+            log(`Blocked anti-user script: ${node.src}`);
             node.remove();
           }
         }
@@ -129,23 +135,29 @@
   let lastBlur = 0;
   window.addEventListener("blur", () => {
     lastBlur = Date.now();
-    // If we lose focus while an iframe is active, an ad likely popped up — refocus instantly
+    // If we lose focus while an iframe is active, an ad likely popped up
     if (document.activeElement && document.activeElement.tagName === "IFRAME") {
+      // Don't kill focus if it's the movie player - some players need a one-time popup to start
+      if (document.activeElement.id === "movie-iframe") return;
+      
       log("Popup detected via iframe blur - instant refocus");
-      document.activeElement.blur(); // pull focus out of iframe immediately
-      window.focus();                // grab focus back with zero delay
+      document.activeElement.blur(); 
+      window.focus();                
     }
   });
 
-  // --- 5b. Visibility Change Shield ---
-  // The moment this tab becomes hidden, yank focus back — no delay
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      log("Tab hidden — killing popup instantly");
-      window.focus();
-      try { document.documentElement.focus(); } catch(e) {}
-    }
-  });
+  // --- 5b. Visibility Change Shield (Desktop only) ---
+  // On mobile, the tab naturally goes hidden when the native video player opens — don't fight it
+  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  if (!isTouchDevice) {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        log("Tab hidden — killing popup instantly");
+        window.focus();
+        try { document.documentElement.focus(); } catch(e) {}
+      }
+    });
+  }
 
   // --- 6. History & Redirect Protection ---
   const originalPushState = history.pushState;
@@ -173,7 +185,7 @@
 
   // --- 7. Optimized Active Ad Killer Loop ---
   const badKeywords = ["ad-", "sponsor", "promo", "overlay", "banner", "adsense", "google_ads", "popup", "modal-ad"];
-  const safeContainers = ".player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page";
+  const safeContainers = ".player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page, .video-wrap, .movie-iframe";
 
   setInterval(() => {
     // Only query specific potentially suspicious elements to scan

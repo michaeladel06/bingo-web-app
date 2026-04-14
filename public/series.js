@@ -7,8 +7,17 @@ const API = window.location.protocol === "file:" || window.location.origin === "
 // ── UI Helpers ──
 window.toggleSidebar = () => {
   const sidebar = document.querySelector(".sidebar");
-  const isCollapsed = sidebar.classList.toggle("collapsed");
-  localStorage.setItem("sidebarCollapsed", isCollapsed);
+  const main = document.querySelector(".main");
+  if (window.innerWidth <= 768) {
+    sidebar.classList.toggle("mobile-open");
+    document.body.style.overflow = sidebar.classList.contains("mobile-open") ? "hidden" : "";
+  } else {
+    const isCollapsed = sidebar.classList.toggle("collapsed");
+    localStorage.setItem("sidebarCollapsed", isCollapsed);
+    if (main) {
+      main.style.marginLeft = isCollapsed ? "84px" : "260px";
+    }
+  }
 };
 
 window.toggleTheme = () => {
@@ -35,8 +44,22 @@ const seriesId = urlParams.get("id");
 // ── Init ──
 async function init() {
   // Restore sidebar
-  if (localStorage.getItem("sidebarCollapsed") === "true")
-    document.querySelector(".sidebar").classList.add("collapsed");
+  if (window.innerWidth > 768) {
+    if (localStorage.getItem("sidebarCollapsed") === "true")
+        document.querySelector(".sidebar").classList.add("collapsed");
+  } else {
+    // Mobile: Change sidebar toggle to back button
+    const backBtn = document.querySelector(".arrow-btn");
+    if (backBtn) {
+        backBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>';
+        backBtn.onclick = (e) => {
+            e.stopPropagation();
+            window.location.href = 'index.html';
+        };
+        backBtn.style.display = 'flex';
+    }
+  }
+
   document.documentElement.classList.remove("init-collapsed");
 
   // Restore theme
@@ -48,8 +71,6 @@ async function init() {
   setTimeout(() => document.body.classList.remove("preload"), 100);
 
   if (!seriesId) return;
-
-  // ── Fetch Series data from TVMaze ──
   let m = null;
   let episodesData = [];
   try {
@@ -232,14 +253,36 @@ function renderPage(m, episodesData) {
   // Cast
   const castRow = document.getElementById("det-cast-row");
   if (castRow && m.cast && m.cast.length > 0) {
+    castRow.classList.add("collapsed");
     castRow.innerHTML = m.cast.map(c => {
       const img = c.image || svgFallback;
       const safeName = c.name.replace(/"/g, "&quot;");
-      return `<div class="crew-avatar-wrap" style="flex-shrink:0;" data-tip="${safeName}">
-        <img src="${img}" onerror="this.onerror=null;this.src='${svgFallback}'" alt="${c.name}"
-          style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.07);background:#1a1a1a;">
+      return `<div class="cast-card" data-tip="${safeName}">
+        <div class="cast-avatar-wrap">
+          <img src="${img}" onerror="this.onerror=null;this.src='${svgFallback}'" alt="${c.name}">
+        </div>
+        <div class="cast-info">
+          <div class="cast-name">${c.name}</div>
+        </div>
       </div>`;
     }).join("");
+
+    if (m.cast.length > 3) {
+      const scroller = castRow.closest(".crew-cast-scroller");
+      if (scroller && !document.getElementById("see-all-cast-btn")) {
+          const btn = document.createElement("button");
+          btn.id = "see-all-cast-btn";
+          btn.className = "see-all-cast-btn";
+          btn.innerHTML = 'See All <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>';
+          btn.onclick = () => {
+              castRow.classList.toggle("collapsed");
+              btn.innerHTML = castRow.classList.contains("collapsed") 
+                  ? 'See All <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>' 
+                  : 'Show Less <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m18 15-6-6-6 6"/></svg>';
+          };
+          scroller.after(btn);
+      }
+    }
   }
 
   // Similar Series
@@ -431,29 +474,8 @@ async function openPlayer(series) {
   if (inter) { inter.style.pointerEvents = "none"; inter.style.opacity = "1"; }
 
   if (iframe) {
-    iframe.src = "";
     iframe.style.opacity = "0";
-    iframe.style.pointerEvents = "none";
-
-    let isReady = false;
-    iframe.onload = () => {
-      if (isReady || playerStarted) return;
-      isReady = true;
-      if (spinner) { spinner.style.opacity = "0"; spinner.style.transform = "scale(0.5)"; setTimeout(() => spinner.style.display = "none", 400); }
-      if (playSvg) { playSvg.style.display = "block"; setTimeout(() => { playSvg.style.opacity = "1"; playSvg.style.transform = "scale(1)"; }, 50); }
-      if (inter) inter.style.pointerEvents = "auto";
-      iframe.style.opacity = "0.001";
-      iframe.style.pointerEvents = "auto";
-      iframe.style.background = "black";
-      const trigger = () => {
-        if (document.activeElement === iframe && !playerStarted) {
-          startPlayback();
-          window.removeEventListener("blur", trigger);
-        }
-      };
-      window.addEventListener("blur", trigger);
-    };
-    loadProvider("vidsrc");
+    loadPlayerSource(series);
   }
 }
 
@@ -480,30 +502,66 @@ window.startPlayback = () => {
   }, 1200);
 };
 
-function loadProvider(sourceId) {
-  const id = currentSeries.imdb_code || currentSeries.id;
-  const providers = {
-    vidsrc: `https://vidsrc.xyz/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`,
-    vidsrc_xyz: `https://vidsrc.xyz/embed/tv/${id}/${selectedSeason}/${selectedEpisode}?autoplay=1`,
-  };
-  const iframe = document.getElementById("movie-iframe");
-  iframe.src = providers[sourceId] || providers.vidsrc;
-  document.querySelectorAll(".quality-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.id === `src-${sourceId}`);
-  });
-}
-
 window.closePlayer = () => {
-  if (watchTimer) clearInterval(watchTimer);
-  watchTimer = null;
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  const modal = document.getElementById("player-modal");
-  const mainContent = document.getElementById("movieDetailsView");
-  modal.style.display = "none";
-  document.body.style.overflow = "auto";
-  if (mainContent) mainContent.style.visibility = "visible";
-  document.getElementById("movie-iframe").src = "";
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = null;
+    const modal = document.getElementById("player-modal");
+    const mainContent = document.getElementById("movieDetailsView");
+    modal.style.display = "none";
+    document.body.style.overflow = "auto";
+    if (mainContent) mainContent.style.visibility = "visible";
+    document.getElementById("movie-iframe").src = "";
 };
+
+function loadPlayerSource(series) {
+    const iframe = document.getElementById("movie-iframe");
+    const id = series.imdb_code || series.id;
+    iframe.src = `https://vidsrc.me/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`;
+
+    // Reset iframe onload logic
+    iframe.style.opacity = "0";
+    iframe.onload = () => {
+        const spinner = document.getElementById("player-spinner");
+        const playSvg = document.getElementById("player-play-svg");
+        const intro = document.getElementById("player-intro-layer");
+
+        if (spinner) { spinner.style.opacity = "0"; setTimeout(() => spinner.style.display = "none", 400); }
+
+        const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
+
+        if (isMobile) {
+            // On mobile: show iframe directly, don't block with overlay
+            if (playSvg) playSvg.style.display = "none";
+            if (inter) inter.style.pointerEvents = "none";
+            iframe.style.opacity = "1";
+            setTimeout(() => {
+                if (intro) { intro.style.opacity = "0"; setTimeout(() => intro.style.display = "none", 500); }
+                trackWatchTime();
+                playerStarted = true;
+            }, 800);
+        } else {
+            // Desktop: show play button, wait for focus/blur
+            if (playSvg) { playSvg.style.display = "block"; setTimeout(() => { playSvg.style.opacity = "1"; }, 50); }
+            if (inter) {
+                inter.style.pointerEvents = "auto";
+                inter.onclick = () => {
+                    if (!playerStarted) startPlayback();
+                };
+                inter.style.cursor = "pointer";
+            }
+            iframe.style.opacity = "0.001";
+            iframe.style.pointerEvents = "auto";
+
+            const trigger = () => {
+                if (document.activeElement === iframe && !playerStarted) {
+                    startPlayback();
+                    window.removeEventListener("blur", trigger);
+                }
+            };
+            window.addEventListener("blur", trigger);
+        }
+    };
+}
 
 window.toggleFullscreen = () => {
   const wrap = document.getElementById("video-wrap");
@@ -715,15 +773,29 @@ function viewSuggestion(id, type) {
 }
 
 // --- WATCHLIST ---
-window.toggleWatchlist = () => {
+window.toggleWatchlist = async () => {
     if (!currentSeries) return;
-    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    const idx = list.findIndex(i => i.id == currentSeries.id && i.type === 'tv');
-    if (idx > -1) {
+    
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) {
+        window.location.href = 'signin.html';
+        return;
+    }
+
+    const { data: existing, error } = await window.supabase
+        .from('watchlist')
+        .select('id')
+        .match({ user_id: user.id, content_id: currentSeries.id, type: 'tv' })
+        .maybeSingle();
+
+    if (existing) {
         // Already saved — remove immediately
-        list.splice(idx, 1);
-        localStorage.setItem("watchlist", JSON.stringify(list));
-        updateWatchlistBtn();
+        const { error: delError } = await window.supabase
+            .from('watchlist')
+            .delete()
+            .match({ id: existing.id });
+        
+        if (!delError) updateWatchlistBtn();
     } else {
         // Not saved yet — show comment modal
         openCommentModal({
@@ -756,18 +828,31 @@ window.cancelCommentModal = () => {
     _pendingWatchlistItem = null;
 };
 
-window.confirmCommentModal = () => {
+window.confirmCommentModal = async () => {
     if (!_pendingWatchlistItem) return;
+    
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) return;
+
     const note = document.getElementById("cmNote").value.trim();
-    const item = { ..._pendingWatchlistItem, note: note || '' };
     
-    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    
-    // Safety check again before pushing
-    const exists = list.some(i => i.id == item.id && i.type === item.type);
-    if (!exists) {
-        list.push(item);
-        localStorage.setItem("watchlist", JSON.stringify(list));
+    const { error } = await window.supabase
+        .from('watchlist')
+        .insert({
+            user_id: user.id,
+            content_id: _pendingWatchlistItem.id.toString(),
+            title: _pendingWatchlistItem.title,
+            image: _pendingWatchlistItem.image,
+            type: 'tv',
+            year: _pendingWatchlistItem.year?.toString(),
+            rating: _pendingWatchlistItem.rating?.toString(),
+            note: note || ''
+        });
+
+    if (error) {
+        console.error("Error adding to watchlist:", error.message);
+        alert("Error adding to watchlist: " + error.message);
+        return;
     }
     
     document.getElementById("commentModal").style.display = "none";
@@ -787,7 +872,6 @@ function animateToWatchlist() {
     const clone = poster.cloneNode(true);
     clone.className = "fly-item";
     
-    // Initial position matching the actual poster
     Object.assign(clone.style, {
         top: rect.top + "px",
         left: rect.left + "px",
@@ -799,11 +883,8 @@ function animateToWatchlist() {
     });
     
     document.body.appendChild(clone);
-
-    // Force reflow
     clone.offsetHeight;
 
-    // Direct Fly to Sidebar (Faster)
     Object.assign(clone.style, {
         top: (targetRect.top + targetRect.height / 2 - 20) + "px",
         left: (targetRect.left + targetRect.width / 2 - 15) + "px",
@@ -817,17 +898,27 @@ function animateToWatchlist() {
         clone.remove();
         target.classList.add("watchlist-ping");
         setTimeout(() => target.classList.remove("watchlist-ping"), 600);
-    }, 600); // Match 0.6s
+    }, 600);
 }
 
-function updateWatchlistBtn() {
+async function updateWatchlistBtn() {
     const btn = document.querySelector(".btn-watchlist");
     if (!btn || !currentSeries) return;
-    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    const exists = list.some(i => i.id == currentSeries.id && i.type === 'tv');
-    btn.classList.toggle("active", exists);
-}
+    
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) {
+        btn.classList.remove("active");
+        return;
+    }
 
+    const { data: existing } = await window.supabase
+        .from('watchlist')
+        .select('id')
+        .match({ user_id: user.id, content_id: currentSeries.id, type: 'tv' })
+        .maybeSingle();
+
+    btn.classList.toggle("active", !!existing);
+}
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".search-container")) {
     const el = document.getElementById("searchSuggestions");

@@ -5,8 +5,17 @@ const API = window.location.protocol === "file:" || window.location.origin === "
 
 window.toggleSidebar = () => {
     const sidebar = document.querySelector(".sidebar");
-    const isCollapsed = sidebar.classList.toggle("collapsed");
-    localStorage.setItem("sidebarCollapsed", isCollapsed);
+    const main = document.querySelector(".main");
+    if (window.innerWidth <= 768) {
+        sidebar.classList.toggle("mobile-open");
+        document.body.style.overflow = sidebar.classList.contains("mobile-open") ? "hidden" : "";
+    } else {
+        const isCollapsed = sidebar.classList.toggle("collapsed");
+        localStorage.setItem("sidebarCollapsed", isCollapsed);
+        if (main) {
+            main.style.marginLeft = isCollapsed ? "84px" : "260px";
+        }
+    }
 };
 
 window.toggleTheme = () => {
@@ -56,22 +65,31 @@ async function init() {
     if (navMovies) navMovies.classList.add("active");
     if (navSeries) navSeries.classList.remove("active");
 
-    // Restore Sidebar State
-    if (localStorage.getItem("sidebarCollapsed") === "true") {
-        document.querySelector(".sidebar").classList.add("collapsed");
+    // Restore sidebar
+    if (window.innerWidth > 768) {
+        if (localStorage.getItem("sidebarCollapsed") === "true")
+            document.querySelector(".sidebar").classList.add("collapsed");
+    } else {
+        // Mobile: Change sidebar toggle to back button
+        const backBtn = document.querySelector(".arrow-btn");
+        if (backBtn) {
+            backBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>';
+            backBtn.onclick = (e) => {
+                e.stopPropagation();
+                window.location.href = 'index.html';
+            };
+            backBtn.style.display = 'flex';
+        }
     }
     document.documentElement.classList.remove("init-collapsed");
 
-    // Restore Theme State
+    // Restore theme
     const savedTheme = localStorage.getItem("theme") || "dark";
     document.documentElement.setAttribute("data-theme", savedTheme);
     const themeLabel = document.getElementById("theme-label");
     if (themeLabel) themeLabel.textContent = savedTheme === "dark" ? "Dark Mode" : "Light Mode";
 
-    // Re-enable transitions
-    setTimeout(() => {
-        document.body.classList.remove("preload");
-    }, 100);
+    setTimeout(() => document.body.classList.remove("preload"), 100);
 
     if (!movieId) return;
 
@@ -143,11 +161,35 @@ async function init() {
 
     const castRow = document.getElementById("det-cast-row");
     if (castRow && m.cast) {
+        castRow.classList.add("collapsed");
         castRow.innerHTML = m.cast
-            .map((c) => `<div class="crew-avatar-wrap" data-tip="${c.name.replace(/"/g, "&quot;")}">
-                <img src="${c.image || ""}" alt="${c.name}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.07);background:#1a1a1a;">
+            .map((c) => `<div class="cast-card" data-tip="${c.name.replace(/"/g, "&quot;")}">
+                <div class="cast-avatar-wrap">
+                    <img src="${c.image || ""}" alt="${c.name}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%23333%22%3E%3Cpath d=%22M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z%22/%3E%3C/svg%3E'">
+                </div>
+                <div class="cast-info">
+                    <div class="cast-name">${c.name}</div>
+                </div>
             </div>`)
             .join("");
+
+        // Add "See All" button for mobile
+        if (m.cast.length > 3) {
+            const scroller = document.querySelector(".crew-cast-scroller");
+            if (scroller && !document.getElementById("see-all-cast-btn")) {
+                const btn = document.createElement("button");
+                btn.id = "see-all-cast-btn";
+                btn.className = "see-all-cast-btn";
+                btn.innerHTML = 'See All <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>';
+                btn.onclick = () => {
+                    castRow.classList.toggle("collapsed");
+                    btn.innerHTML = castRow.classList.contains("collapsed") 
+                        ? 'See All <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>' 
+                        : 'Show Less <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m18 15-6-6-6 6"/></svg>';
+                };
+                scroller.after(btn);
+            }
+        }
     }
 
     // Render Similar
@@ -284,34 +326,52 @@ async function openPlayer(movie) {
     }
 
     iframe.style.opacity = "0";
-    iframe.src = `https://vidsrc.xyz/embed/movie/${movie.imdb_code || movie.id}`;
+    loadPlayerSource(movie);
     
     iframe.onload = () => {
         if (spinner) {
             spinner.style.opacity = "0";
             setTimeout(() => spinner.style.display = "none", 400);
         }
-        if (playSvg) { 
-            playSvg.style.display = "block"; 
-            setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
-        }
-        
-        if (interaction) interaction.style.pointerEvents = "auto";
-        iframe.style.opacity = "0.001";
-        iframe.style.pointerEvents = "auto";
 
-        const trigger = () => {
-            // Only start playback if the page is still visible (not hidden by a new tab/popup)
-            if (document.activeElement === iframe && !playerStarted && document.visibilityState === 'visible') {
-                startPlayback();
-                window.removeEventListener("blur", trigger);
-            } else if (document.visibilityState === 'hidden') {
-                // A new tab/ad popped — do NOT start playback, refocus instead
-                window.removeEventListener("blur", trigger);
-                setTimeout(() => window.focus(), 100);
+        const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
+
+        if (isMobile) {
+            // On mobile: skip the interaction overlay entirely.
+            // The iframe loads and we show it directly. The user taps the video natively.
+            if (playSvg) playSvg.style.display = "none";
+            if (interaction) interaction.style.pointerEvents = "none"; // don't block the iframe
+            iframe.style.opacity = "1";
+            // Hide intro after a short delay so user can see the player
+            setTimeout(() => {
+                if (intro) { intro.style.opacity = "0"; setTimeout(() => intro.style.display = "none", 500); }
+                trackWatchTime();
+                playerStarted = true;
+            }, 800);
+        } else {
+            // Desktop: show the play button, wait for user click via blur/focus trick
+            if (playSvg) { 
+                playSvg.style.display = "block"; 
+                setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
             }
-        };
-        window.addEventListener("blur", trigger);
+            if (interaction) {
+                interaction.style.pointerEvents = "auto";
+                interaction.onclick = () => {
+                    if (!playerStarted) startPlayback();
+                };
+                interaction.style.cursor = "pointer";
+            }
+            iframe.style.opacity = "0.001";
+            iframe.style.pointerEvents = "auto";
+
+            const trigger = () => {
+                if (document.activeElement === iframe && !playerStarted && document.visibilityState === 'visible') {
+                    startPlayback();
+                    window.removeEventListener("blur", trigger);
+                }
+            };
+            window.addEventListener("blur", trigger);
+        }
     };
 }
 
@@ -325,6 +385,13 @@ window.closePlayer = () => {
     if (mainContent) mainContent.style.visibility = "visible";
     document.getElementById("movie-iframe").src = "";
 };
+
+function loadPlayerSource(movie) {
+    const iframe = document.getElementById("movie-iframe");
+    const id = movie.imdb_code || movie.id;
+    iframe.src = `https://vidsrc.me/embed/movie/${id}`;
+}
+
 async function openTrailer(code) {
     const modal = document.getElementById("player-modal");
     const iframe = document.getElementById("movie-iframe");
@@ -414,15 +481,29 @@ window.viewSuggestion = (id, type) => {
 };
 
 // --- WATCHLIST ---
-window.toggleWatchlist = () => {
+window.toggleWatchlist = async () => {
     if (!currentMovie) return;
-    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    const idx = list.findIndex(i => i.id == currentMovie.id && i.type === 'movie');
-    if (idx > -1) {
+    
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) {
+        window.location.href = 'signin.html';
+        return;
+    }
+
+    const { data: existing, error } = await window.supabase
+        .from('watchlist')
+        .select('id')
+        .match({ user_id: user.id, content_id: currentMovie.id, type: 'movie' })
+        .maybeSingle();
+
+    if (existing) {
         // Already saved — remove immediately
-        list.splice(idx, 1);
-        localStorage.setItem("watchlist", JSON.stringify(list));
-        updateWatchlistBtn();
+        const { error: delError } = await window.supabase
+            .from('watchlist')
+            .delete()
+            .match({ id: existing.id });
+        
+        if (!delError) updateWatchlistBtn();
     } else {
         // Not saved yet — show comment modal
         openCommentModal({
@@ -455,18 +536,31 @@ window.cancelCommentModal = () => {
     _pendingWatchlistItem = null;
 };
 
-window.confirmCommentModal = () => {
+window.confirmCommentModal = async () => {
     if (!_pendingWatchlistItem) return;
+    
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) return;
+
     const note = document.getElementById("cmNote").value.trim();
-    const item = { ..._pendingWatchlistItem, note: note || '' };
     
-    let list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    
-    // Safety check again before pushing
-    const exists = list.some(i => i.id == item.id && i.type === item.type);
-    if (!exists) {
-        list.push(item);
-        localStorage.setItem("watchlist", JSON.stringify(list));
+    const { error } = await window.supabase
+        .from('watchlist')
+        .insert({
+            user_id: user.id,
+            content_id: _pendingWatchlistItem.id.toString(),
+            title: _pendingWatchlistItem.title,
+            image: _pendingWatchlistItem.image,
+            type: _pendingWatchlistItem.type === 'series' ? 'tv' : 'movie',
+            year: _pendingWatchlistItem.year?.toString(),
+            rating: _pendingWatchlistItem.rating?.toString(),
+            note: note || ''
+        });
+
+    if (error) {
+        console.error("Error adding to watchlist:", error.message);
+        alert("Error adding to watchlist: " + error.message);
+        return;
     }
     
     document.getElementById("commentModal").style.display = "none";
@@ -486,7 +580,6 @@ function animateToWatchlist() {
     const clone = poster.cloneNode(true);
     clone.className = "fly-item";
     
-    // Initial position matching the actual poster
     Object.assign(clone.style, {
         top: rect.top + "px",
         left: rect.left + "px",
@@ -498,11 +591,8 @@ function animateToWatchlist() {
     });
     
     document.body.appendChild(clone);
-
-    // Force reflow
     clone.offsetHeight;
 
-    // Direct Fly to Sidebar (Faster)
     Object.assign(clone.style, {
         top: (targetRect.top + targetRect.height / 2 - 20) + "px",
         left: (targetRect.left + targetRect.width / 2 - 15) + "px",
@@ -516,15 +606,26 @@ function animateToWatchlist() {
         clone.remove();
         target.classList.add("watchlist-ping");
         setTimeout(() => target.classList.remove("watchlist-ping"), 600);
-    }, 600); // Match 0.6s
+    }, 600);
 }
 
-function updateWatchlistBtn() {
+async function updateWatchlistBtn() {
     const btn = document.querySelector(".btn-watchlist");
     if (!btn || !currentMovie) return;
-    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
-    const exists = list.some(i => i.id == currentMovie.id && i.type === 'movie');
-    btn.classList.toggle("active", exists);
+    
+    const { data: { user } } = await window.supabase.auth.getUser();
+    if (!user) {
+        btn.classList.remove("active");
+        return;
+    }
+
+    const { data: existing } = await window.supabase
+        .from('watchlist')
+        .select('id')
+        .match({ user_id: user.id, content_id: currentMovie.id, type: 'movie' })
+        .maybeSingle();
+
+    btn.classList.toggle("active", !!existing);
 }
 
 window.doSearch = () => {
@@ -533,3 +634,4 @@ window.doSearch = () => {
 };
 
 window.onload = init;
+

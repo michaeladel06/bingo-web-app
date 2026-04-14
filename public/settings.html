@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | Bingo</title>
+    <script>
+        (function () {
+            const theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                document.documentElement.classList.add('init-collapsed');
+            }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        .settings-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 0;
+        }
+
+        .settings-header {
+            margin-bottom: 40px;
+        }
+
+        .settings-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 8px;
+        }
+
+        .settings-subtitle {
+            color: var(--text-dim);
+            font-size: 1rem;
+        }
+
+        .settings-grid {
+            display: grid;
+            gap: 24px;
+        }
+
+        .settings-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .section-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .profile-preview-section {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .current-avatar-big {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--border);
+            background: #222;
+        }
+
+        .avatar-controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dim);
+        }
+
+        .settings-input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 14px 16px;
+            border-radius: 14px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .settings-input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .save-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            align-self: flex-start;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(226, 18, 33, 0.3);
+        }
+
+        .save-btn:active {
+            transform: translateY(0);
+        }
+
+        .save-btn.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .avatar-presets {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .avatar-presets::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .avatar-presets::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .preset-opt {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: .2s;
+            overflow: hidden;
+        }
+
+        .preset-opt:hover { transform: scale(1.05); }
+        .preset-opt.selected { border-color: var(--primary); }
+        .preset-opt img { width: 100%; height: 100%; object-fit: cover; }
+
+        .danger-zone {
+            border-color: rgba(226, 18, 33, 0.2);
+            background: rgba(226, 18, 33, 0.02);
+        }
+
+        .danger-zone .section-label { color: #ff4444; }
+    </style>
+</head>
+
+<body class="preload">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">B</div>
+            <span class="logo-text">Bingo</span>
+        </div>
+
+        <div class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-label">News Feed</div>
+                <a id="nav-browse" href="index.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-browse') document.getElementById('nav-browse').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2 5.6-5.6 2 2-5.6 5.6-2z"/></svg>
+                    <span class="nav-label">Browse</span>
+                </a>
+                <a id="nav-movies" href="movie_browse.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-movies') document.getElementById('nav-movies').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.82 2H4.18C2.97 2 2 2.97 2 4.18v15.64C2 21.03 2.97 22 4.18 22h15.64c1.21 0 2.18-.97 2.18-2.18V4.18C22 2.97 21.03 2 19.82 2z"/><path d="M7 2v20"/><path d="M17 2v20"/><path d="M2 7h5"/><path d="M2 17h5"/><path d="M17 17h5"/><path d="M17 7h5"/><path d="M7 12h10"/></svg>
+                    <span class="nav-label">Movies</span>
+                </a>
+                <a id="nav-series" href="series_browse.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-series') document.getElementById('nav-series').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><path d="m17 2-5 5-5-5"/></svg>
+                    <span class="nav-label">Series</span>
+                </a>
+                <a id="nav-videos" href="#" class="nav-item">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+                    <span class="nav-label">Your Videos</span>
+                </a>
+                <a id="nav-watchlist" href="watchlist.html" class="nav-item">
+                    <script>if(window.activeNavId === 'nav-watchlist' || window.location.pathname.endsWith('watchlist.html')) document.getElementById('nav-watchlist').classList.add('active');</script>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+                    <span class="nav-label">Playlist</span>
+                </a>
+            </div>
+
+            <div class="nav-section friends-section">
+                <div class="nav-section-label friends-header">
+                    <span>Friends</span>
+                    
+                </div>
+                <div class="friends-list" id="friendsList">
+                    <!-- Dynamic Friends List -->
+                    <div class="sidebar-skeleton-friend"></div>
+                    <div class="sidebar-skeleton-friend"></div>
+                </div>
+                <div class="friends-user load-more-item" id="loadMoreFriendsBtn" onclick="expandFriends()" style="display: none;">
+                    <div class="friends-avatar" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                    <span class="friends-user-name">Load more</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="settings.html" class="nav-item" style="margin-bottom: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="nav-label">Settings</span>
+            </a>
+            <button class="nav-item logout-btn" onclick="window.supabase.auth.signOut().then(() => window.location.href='signin.html')" style="margin-top: 0; color: var(--text-dim);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--red);"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span class="nav-label">Log Out</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main">
+        <div class="unified-top-bar">
+            <div class="topbar-left">
+                <button class="arrow-btn" onclick="window.history.back()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+            </div>
+            <div class="topbar-right">
+                <img src="" class="user-avatar-top" id="topNavAvatar">
+            </div>
+        </div>
+
+        <div class="page-content">
+            <div class="settings-container">
+                <div class="settings-header">
+                    <h1 class="settings-title">Account Settings</h1>
+                    <p class="settings-subtitle">Manage your profile, preferences, and account security.</p>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Profile Card -->
+                    <div class="settings-card">
+                        <div>
+                            <div class="section-label">Public Profile</div>
+                            <h3 style="margin-top: 4px;">Basic Information</h3>
+                        </div>
+
+                        <div class="profile-preview-section">
+                            <img src="" id="settingsAvatarPreview" class="current-avatar-big">
+                            <div class="avatar-controls">
+                                <div class="input-group">
+                                    <label>Profile Picture</label>
+                                    <div style="display: flex; gap: 12px; align-items: center;">
+                                        <button class="save-btn" style="margin-top: 0; padding: 12px 20px; font-size: 0.9rem;" onclick="document.getElementById('avatarFileInput').click()">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            Upload Photo
+                                        </button>
+                                        <input type="file" id="avatarFileInput" style="display: none;" accept="image/*" onchange="SettingsController.handleFileUpload(event)">
+                                        <span id="uploadStatus" style="font-size: 0.8rem; color: var(--text-dim);">No file chosen</span>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="avatarUrlInput">
+                                <div class="avatar-presets" id="avatarPresets">
+                                    <!-- Animated/Cartoon Presets will be injected -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Display Name</label>
+                            <input type="text" id="displayNameInput" class="settings-input" placeholder="Your name">
+                        </div>
+
+                        <button id="saveProfileBtn" class="save-btn" onclick="updateProfile()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                            Save Changes
+                        </button>
+                    </div>
+
+                    <!-- Account Card -->
+                    <div class="settings-card danger-zone">
+                        <div>
+                            <div class="section-label">Account Security</div>
+                            <h3 style="margin-top: 4px;">Danger Zone</h3>
+                        </div>
+                        <p style="font-size: 0.9rem; color: var(--text-dim);">Logging out will end your current session on this device.</p>
+                        <button class="save-btn" style="background: rgba(255,68,68,0.1); color: #ff4444; border: 1px solid rgba(255,68,68,0.2);" onclick="handleLogout()">
+                            Sign Out of All Devices
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="friends.js"></script>
+    <script src="settings.js"></script>
+    <script>
+        // Simple sidebar toggle for settings page
+        function toggleSidebar() {
+            document.querySelector('.sidebar').classList.toggle('collapsed');
+            document.querySelector('.main').classList.toggle('sidebar-collapsed');
+            localStorage.setItem('sidebarCollapsed', document.querySelector('.sidebar').classList.contains('collapsed'));
+        }
+        function handleLogout() {
+           window.supabase.auth.signOut().then(() => {
+               window.location.href = 'signin.html';
+           });
+        }
+    </script>
+</body>
+</html>
