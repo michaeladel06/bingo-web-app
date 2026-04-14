@@ -2080,20 +2080,28 @@
   }
 
   .crew-cast-track {
-    display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 10px !important;
-    overflow-x: visible !important;
+    display: flex !important;
+    gap: 16px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
     padding: 10px 0 !important;
     margin: 0 !important;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .crew-cast-track::-webkit-scrollbar {
+    display: none;
   }
 
   .crew-cast-scroll-btn {
-    display: none !important; /* Hide scroll buttons on mobile grid */
+    display: flex !important; /* Restore scroll buttons on mobile */
   }
 
   .cast-card {
-    width: 100% !important;
+    width: 90px !important; /* Fixed width for scrolling */
+    flex-shrink: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
   }
@@ -2110,38 +2118,8 @@
     min-height: auto;
   }
 
-  .crew-cast-track.collapsed .cast-card:nth-child(n+4) {
-    display: none !important;
-  }
-
   /* See All Button */
-  .see-all-cast-btn {
-    width: 100%;
-    margin-top: 16px;
-    padding: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    color: var(--text-dim);
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: all 0.3s;
-  }
-
-  .see-all-cast-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-
-  .see-all-cast-btn svg {
-    transition: transform 0.3s;
-  }
+  /* See All Button removed */
 
   /* Server Switcher Styles */
   .player-servers-wrap {

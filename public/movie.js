@@ -161,7 +161,6 @@ async function init() {
 
     const castRow = document.getElementById("det-cast-row");
     if (castRow && m.cast) {
-        castRow.classList.add("collapsed");
         castRow.innerHTML = m.cast
             .map((c) => `<div class="cast-card" data-tip="${c.name.replace(/"/g, "&quot;")}">
                 <div class="cast-avatar-wrap">
@@ -172,24 +171,6 @@ async function init() {
                 </div>
             </div>`)
             .join("");
-
-        // Add "See All" button for mobile
-        if (m.cast.length > 3) {
-            const scroller = document.querySelector(".crew-cast-scroller");
-            if (scroller && !document.getElementById("see-all-cast-btn")) {
-                const btn = document.createElement("button");
-                btn.id = "see-all-cast-btn";
-                btn.className = "see-all-cast-btn";
-                btn.innerHTML = 'See All <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>';
-                btn.onclick = () => {
-                    castRow.classList.toggle("collapsed");
-                    btn.innerHTML = castRow.classList.contains("collapsed") 
-                        ? 'See All <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>' 
-                        : 'Show Less <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m18 15-6-6-6 6"/></svg>';
-                };
-                scroller.after(btn);
-            }
-        }
     }
 
     // Render Similar
