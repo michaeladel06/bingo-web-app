@@ -511,6 +511,10 @@ window.closePlayer = () => {
     document.body.style.overflow = "auto";
     if (mainContent) mainContent.style.visibility = "visible";
     document.getElementById("movie-iframe").src = "";
+    // Reset layer states for next open
+    const interLayer = document.getElementById("player-interaction-layer");
+    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.zIndex = "100"; }
+    playerStarted = false;
 };
 
 function loadPlayerSource(series) {
@@ -524,30 +528,34 @@ function loadPlayerSource(series) {
         const spinner = document.getElementById("player-spinner");
         const playSvg = document.getElementById("player-play-svg");
         const intro = document.getElementById("player-intro-layer");
+        const interLayer = document.getElementById("player-interaction-layer");
 
         if (spinner) { spinner.style.opacity = "0"; setTimeout(() => spinner.style.display = "none", 400); }
 
         const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
 
         if (isMobile) {
-            // On mobile: show iframe directly, don't block with overlay
+            // On mobile: show iframe directly, do NOT block with overlay
             if (playSvg) playSvg.style.display = "none";
-            if (inter) inter.style.pointerEvents = "none";
+            if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.zIndex = "-1"; }
             iframe.style.opacity = "1";
+            iframe.style.pointerEvents = "auto";
+            // Dismiss intro overlay after a short delay
             setTimeout(() => {
-                if (intro) { intro.style.opacity = "0"; setTimeout(() => intro.style.display = "none", 500); }
+                if (intro) { intro.style.opacity = "0"; intro.style.pointerEvents = "none"; setTimeout(() => intro.style.display = "none", 500); }
                 trackWatchTime();
                 playerStarted = true;
             }, 800);
         } else {
             // Desktop: show play button, wait for focus/blur
             if (playSvg) { playSvg.style.display = "block"; setTimeout(() => { playSvg.style.opacity = "1"; }, 50); }
-            if (inter) {
-                inter.style.pointerEvents = "auto";
-                inter.onclick = () => {
+            if (interLayer) {
+                interLayer.style.pointerEvents = "auto";
+                interLayer.style.zIndex = "100";
+                interLayer.onclick = () => {
                     if (!playerStarted) startPlayback();
                 };
-                inter.style.cursor = "pointer";
+                interLayer.style.cursor = "pointer";
             }
             iframe.style.opacity = "0.001";
             iframe.style.pointerEvents = "auto";

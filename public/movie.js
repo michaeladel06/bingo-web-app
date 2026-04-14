@@ -337,25 +337,26 @@ async function openPlayer(movie) {
         const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
 
         if (isMobile) {
-            // On mobile: skip the interaction overlay entirely.
-            // The iframe loads and we show it directly. The user taps the video natively.
+            // Mobile: show iframe directly, push interaction layer behind it
             if (playSvg) playSvg.style.display = "none";
-            if (interaction) interaction.style.pointerEvents = "none"; // don't block the iframe
+            if (interaction) { interaction.style.pointerEvents = "none"; interaction.style.zIndex = "-1"; }
             iframe.style.opacity = "1";
-            // Hide intro after a short delay so user can see the player
+            iframe.style.pointerEvents = "auto";
+            // Dismiss intro overlay
             setTimeout(() => {
-                if (intro) { intro.style.opacity = "0"; setTimeout(() => intro.style.display = "none", 500); }
+                if (intro) { intro.style.opacity = "0"; intro.style.pointerEvents = "none"; setTimeout(() => intro.style.display = "none", 500); }
                 trackWatchTime();
                 playerStarted = true;
             }, 800);
         } else {
-            // Desktop: show the play button, wait for user click via blur/focus trick
+            // Desktop: show play button overlay, wait for click via blur
             if (playSvg) { 
                 playSvg.style.display = "block"; 
                 setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
             }
             if (interaction) {
                 interaction.style.pointerEvents = "auto";
+                interaction.style.zIndex = "100";
                 interaction.onclick = () => {
                     if (!playerStarted) startPlayback();
                 };
@@ -384,6 +385,10 @@ window.closePlayer = () => {
     document.body.style.overflow = "auto";
     if (mainContent) mainContent.style.visibility = "visible";
     document.getElementById("movie-iframe").src = "";
+    // Reset layer states for next open
+    const interLayer = document.getElementById("player-interaction-layer");
+    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.zIndex = "100"; }
+    playerStarted = false;
 };
 
 function loadPlayerSource(movie) {
