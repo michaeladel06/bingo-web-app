@@ -13,6 +13,10 @@
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* NavBar Icons */
+.arrow-btn .hamburger-icon { display: none; }
+.arrow-btn .arrow-icon { display: block; }
+
 [data-theme="light"] {
   --bg: #f3f4f6;
   --sidebar-bg: #ffffff;
@@ -893,7 +897,36 @@ html.init-collapsed .nav-item {
   }
 
   .sidebar.mobile-open {
-    display: none !important;
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    height: 100%;
+    z-index: 10000;
+    background: #0a0a0d;
+    box-shadow: 20px 0 80px rgba(0,0,0,0.8);
+    animation: drawerSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .sidebar-overlay.active {
+    display: block;
+  }
+
+  @keyframes drawerSlideIn {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
   }
 
   .unified-top-bar {
@@ -903,14 +936,29 @@ html.init-collapsed .nav-item {
   }
   
   .topbar-left {
-    display: flex; /* Show for logo */
+    display: flex; 
     align-items: center;
-    gap: 8px;
+    gap: 12px;
   }
 
-  /* Hide the arrow button but keep topbar-left for injected logo */
+  /* Hamburger Menu Toggle on Mobile */
   .topbar-left .arrow-btn {
-    display: none;
+    display: flex !important;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .topbar-left .arrow-btn .arrow-icon {
+    display: none !important;
+  }
+
+  .topbar-left .arrow-btn .hamburger-icon {
+    display: block !important;
   }
   
   .topbar-center {

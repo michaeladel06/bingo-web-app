@@ -8,9 +8,11 @@ const API = window.location.protocol === "file:" || window.location.origin === "
 window.toggleSidebar = () => {
   const sidebar = document.querySelector(".sidebar");
   const main = document.querySelector(".main");
+  const overlay = document.querySelector(".sidebar-overlay");
   if (window.innerWidth <= 768) {
-    sidebar.classList.toggle("mobile-open");
-    document.body.style.overflow = sidebar.classList.contains("mobile-open") ? "hidden" : "";
+    const isOpen = sidebar.classList.toggle("mobile-open");
+    if (overlay) overlay.classList.toggle("active", isOpen);
+    document.body.style.overflow = isOpen ? "hidden" : "";
   } else {
     const isCollapsed = sidebar.classList.toggle("collapsed");
     localStorage.setItem("sidebarCollapsed", isCollapsed);
