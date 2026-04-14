@@ -469,8 +469,8 @@ async function openPlayer(series) {
 
   if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; intro.style.visibility = "visible"; }
   if (backdrop) backdrop.src = series.background || series.image || "";
-  if (spinner) { spinner.style.display = "block"; spinner.style.opacity = "1"; spinner.style.transform = "scale(1)"; }
-  if (playSvg) { playSvg.style.display = "none"; playSvg.style.opacity = "0"; playSvg.style.transform = "scale(0.5)"; }
+  if (spinner) { spinner.style.display = "block"; spinner.style.opacity = "1"; }
+  if (playSvg) { playSvg.style.display = "none"; playSvg.style.opacity = "0"; }
   if (inter) { inter.style.pointerEvents = "none"; inter.style.opacity = "1"; }
 
   if (iframe) {
@@ -482,24 +482,33 @@ async function openPlayer(series) {
 window.startPlayback = () => {
   if (playerStarted) return;
   playerStarted = true;
-  const spinner = document.getElementById("player-spinner");
+  const intro = document.getElementById("player-intro-layer");
+  const iframe = document.getElementById("movie-iframe");
+  const spin = document.getElementById("player-spinner");
   const playSvg = document.getElementById("player-play-svg");
-  if (playSvg) { playSvg.style.opacity = "0"; playSvg.style.transform = "scale(0.5)"; setTimeout(() => playSvg.style.display = "none", 400); }
-  if (spinner) { spinner.style.display = "block"; setTimeout(() => { spinner.style.opacity = "1"; spinner.style.transform = "scale(1)"; }, 50); }
+  const shield = document.getElementById("iframe-shield");
 
-  setTimeout(() => {
-    const intro = document.getElementById("player-intro-layer");
-    const iframe = document.getElementById("movie-iframe");
-    const shield = document.getElementById("iframe-shield");
-    const spin = document.getElementById("player-spinner");
-    if (intro) { intro.style.opacity = "0"; setTimeout(() => intro.style.display = "none", 1500); }
-    if (spin) { spin.style.opacity = "0"; setTimeout(() => spin.style.display = "none", 1500); }
-    if (iframe) iframe.style.opacity = "1";
-    if (shield) shield.style.display = "none";
-    const nextBtn = document.getElementById("next-source-btn");
-    if (nextBtn) nextBtn.style.display = "flex";
-    trackWatchTime();
-  }, 1200);
+  if (playSvg) {
+      playSvg.style.opacity = "0";
+      setTimeout(() => playSvg.style.display = "none", 400);
+  }
+
+  // Direct reveal like in movie.js
+  if (intro) {
+      intro.style.opacity = "0";
+      setTimeout(() => intro.style.display = "none", 1200);
+  }
+  if (spin) {
+      spin.style.opacity = "0";
+      setTimeout(() => spin.style.display = "none", 1200);
+  }
+  if (iframe) iframe.style.opacity = "1";
+  if (shield) shield.style.display = "none";
+  
+  const nextBtn = document.getElementById("next-source-btn");
+  if (nextBtn) nextBtn.style.display = "flex";
+  
+  trackWatchTime();
 };
 
 window.closePlayer = () => {
