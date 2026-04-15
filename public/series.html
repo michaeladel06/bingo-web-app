@@ -16,7 +16,7 @@
         })();
     </script>
     <meta name="description" content="Watch series on CineStream — the premium streaming platform." />
-    <meta name="referrer" content="origin" />
+    <meta name="referrer" content="no-referrer" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -351,10 +351,9 @@
                     <div id="player-interaction-layer" class="player-interaction-layer"></div>
 
                     <iframe id="movie-iframe" class="movie-iframe" src=""
-                        allowfullscreen="true"
-                        webkitallowfullscreen="true"
-                        mozallowfullscreen="true"
-                        allow="autoplay; encrypted-media; fullscreen *; picture-in-picture *; web-share">
+                        allowfullscreen 
+                        referrerpolicy="no-referrer"
+                        allow="autoplay; encrypted-media; fullscreen; picture-in-picture">
                     </iframe>
 
                     <!-- Ad Absorber Shield: catches first rogue tap before player takes over -->

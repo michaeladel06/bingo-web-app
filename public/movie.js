@@ -484,7 +484,8 @@ window.reloadPlayer = () => {
 function loadPlayerSource(movie) {
     const iframe = document.getElementById("movie-iframe");
     const id = movie.imdb_code || movie.id;
-    iframe.src = `https://vidsrc.me/embed/movie/${id}`;
+    // Switching to vidsrc.to for better embed reliability
+    iframe.src = `https://vidsrc.to/embed/movie/${id}`;
 }
 
 async function openTrailer(code) {

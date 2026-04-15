@@ -554,7 +554,8 @@ window.closePlayer = () => {
 function loadPlayerSource(series) {
     const iframe = document.getElementById("movie-iframe");
     const id = series.imdb_code || series.id;
-    iframe.src = `https://vidsrc.me/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`;
+    // Switching to vidsrc.to for better embed reliability
+    iframe.src = `https://vidsrc.to/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`;
 
     // Reset iframe onload logic
     iframe.style.opacity = "0";
