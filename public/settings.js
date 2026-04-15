@@ -65,6 +65,16 @@ const SettingsController = {
             console.log("Profile loaded:", this.profile);
             this.renderPresets();
             this.fillForm();
+            
+            // Remove skeleton classes to reveal loaded content
+            document.querySelectorAll('.skeleton').forEach(el => {
+                el.classList.remove('skeleton', 'skeleton-text');
+                el.style.width = '';
+                el.style.height = '';
+            });
+            document.querySelectorAll('.skel-icon').forEach(el => {
+                el.style.opacity = '1';
+            });
         } catch (err) {
             console.error("Initialization error:", err);
             document.body.insertAdjacentHTML('afterbegin', `<div style="position:fixed;top:0;left:0;right:0;background:#ff4444;color:white;padding:12px;z-index:9999;text-align:center;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.2)">${err.message} <a href="signin.html" style="color:white;text-decoration:underline;margin-left:10px;">Login Here</a></div>`);
@@ -244,5 +254,18 @@ const SettingsController = {
 window.updateProfile = () => SettingsController.save();
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Initialize sidebar state
+    if (localStorage.getItem('sidebarCollapsed') === 'true') {
+        const sidebar = document.querySelector(".sidebar");
+        if (sidebar) sidebar.classList.add("collapsed");
+        const main = document.querySelector(".main");
+        if (main) main.style.marginLeft = "84px";
+    }
+
+    setTimeout(() => {
+        document.documentElement.classList.remove("init-collapsed");
+        document.body.classList.remove("preload");
+    }, 100);
+
     SettingsController.init();
 });

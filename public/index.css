@@ -591,4 +591,34 @@
   .page-content {
     padding: 0 16px 24px;
   }
+
+  /* Filter Bar Mobile Fixes */
+  .filter-bar {
+    flex-wrap: wrap !important;
+    gap: 16px !important;
+  }
+  .filter-bar > div:last-child {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .dropdown-btn {
+    padding: 8px 12px;
+    gap: 6px;
+    flex: 1; /* Make buttons grow to fill space */
+    justify-content: center;
+  }
+  .dropdown-label {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  #genreDropdown {
+    width: 280px !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    left: 0 !important;
+    right: auto !important;
+  }
+  #sortDropdown {
+    right: 0 !important;
+    left: auto !important;
+  }
 }

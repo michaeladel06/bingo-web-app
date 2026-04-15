@@ -183,7 +183,7 @@
 
   // --- 7. Optimized Active Ad Killer Loop ---
   const badKeywords = ["ad-", "sponsor", "promo", "overlay", "banner", "adsense", "google_ads", "popup", "modal-ad"];
-  const safeContainers = ".player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page, .video-wrap, .movie-iframe";
+  const safeContainers = ".sidebar-overlay, .player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page, .video-wrap, .movie-iframe";
 
   setInterval(() => {
     // Only query specific potentially suspicious elements to scan

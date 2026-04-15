@@ -22,7 +22,8 @@
         .settings-container {
             max-width: 800px;
             margin: 0 auto;
-            padding: 40px 0;
+            padding: 40px 24px;
+            width: 100%;
         }
 
         .settings-header {
@@ -30,161 +31,303 @@
         }
 
         .settings-title {
-            font-size: 2.5rem;
+            font-size: 2.8rem;
             font-weight: 800;
             font-family: 'Outfit', sans-serif;
             margin-bottom: 8px;
+            background: linear-gradient(90deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         .settings-subtitle {
             color: var(--text-dim);
-            font-size: 1rem;
+            font-size: 1.1rem;
         }
 
         .settings-grid {
             display: grid;
-            gap: 24px;
+            gap: 32px;
         }
 
         .settings-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
             border-radius: 24px;
-            padding: 32px;
+            padding: 40px;
             display: flex;
             flex-direction: column;
-            gap: 24px;
+            gap: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .settings-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 120px;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.03), transparent);
+            pointer-events: none;
         }
 
         .section-label {
-            font-size: 0.8rem;
-            font-weight: 700;
+            font-size: 0.75rem;
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
+            letter-spacing: 0.15em;
             color: var(--primary);
-            margin-bottom: 4px;
+            margin-bottom: 12px;
+            display: inline-block;
+            background: rgba(226, 18, 33, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(226, 18, 33, 0.2);
         }
 
         .profile-preview-section {
             display: flex;
-            align-items: center;
-            gap: 32px;
+            align-items: flex-start;
+            gap: 40px;
+            margin-top: 8px;
         }
 
         .current-avatar-big {
-            width: 120px;
-            height: 120px;
+            width: 140px;
+            height: 140px;
             border-radius: 50%;
             object-fit: cover;
             border: 4px solid var(--border);
             background: #222;
+            box-shadow: 0 16px 32px rgba(0,0,0,0.4);
+            flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        .current-avatar-big:hover {
+            transform: scale(1.05) translateY(-4px);
+            border-color: rgba(255,255,255,0.2);
         }
 
         .avatar-controls {
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 20px;
+            min-width: 0;
+            position: relative;
+            z-index: 2;
         }
 
         .input-group {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
+            width: 100%;
         }
 
         .input-group label {
-            font-size: 0.9rem;
+            font-size: 0.95rem;
             font-weight: 600;
             color: var(--text-dim);
         }
 
         .settings-input {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border);
-            padding: 14px 16px;
-            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 2px solid transparent;
+            padding: 16px 20px;
+            border-radius: 16px;
             color: #fff;
-            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 1.05rem;
             outline: none;
             transition: var(--transition);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
         }
 
         .settings-input:focus {
             border-color: var(--primary);
             background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 0 4px rgba(226, 18, 33, 0.15);
+        }
+
+        .settings-input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
         }
 
         .save-btn {
             background: var(--primary);
             color: #fff;
             border: none;
-            padding: 16px 32px;
-            border-radius: 14px;
+            padding: 16px 36px;
+            border-radius: 16px;
             font-weight: 700;
-            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 1.05rem;
             cursor: pointer;
-            transition: var(--transition);
+            transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             align-self: flex-start;
-            margin-top: 12px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: 0 10px 20px rgba(226, 18, 33, 0.3);
+            position: relative;
+            z-index: 2;
         }
 
         .save-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px rgba(226, 18, 33, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(226, 18, 33, 0.4);
+            background: #f71826;
         }
 
         .save-btn:active {
             transform: translateY(0);
+            box-shadow: 0 5px 10px rgba(226, 18, 33, 0.3);
         }
 
         .save-btn.loading {
             opacity: 0.7;
             pointer-events: none;
+            transform: none;
+            box-shadow: none;
         }
 
         .avatar-presets {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-            gap: 12px;
-            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 16px;
             max-height: 240px;
             overflow-y: auto;
+            padding: 4px;
             padding-right: 8px;
         }
 
         .avatar-presets::-webkit-scrollbar {
-            width: 4px;
+            width: 6px;
         }
 
         .avatar-presets::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+        }
+
+        .avatar-presets::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.3);
         }
 
         .preset-opt {
-            width: 100%;
-            aspect-ratio: 1;
-            border-radius: 12px;
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
             cursor: pointer;
-            border: 2px solid transparent;
-            transition: .2s;
+            border: 3px solid transparent;
+            transition: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
             overflow: hidden;
+            background: rgba(255,255,255,0.02);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .preset-opt:hover { transform: scale(1.05); }
-        .preset-opt.selected { border-color: var(--primary); }
-        .preset-opt img { width: 100%; height: 100%; object-fit: cover; }
+        .preset-opt:hover { 
+            transform: scale(1.1) translateY(-2px); 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .preset-opt.selected { 
+            border-color: var(--primary); 
+            transform: scale(1.05);
+            box-shadow: 0 0 0 3px rgba(226, 18, 33, 0.2);
+            background: rgba(226, 18, 33, 0.05);
+        }
+
+        .preset-opt img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+        }
 
         .danger-zone {
-            border-color: rgba(226, 18, 33, 0.2);
-            background: rgba(226, 18, 33, 0.02);
+            border-color: rgba(226, 18, 33, 0.15);
+            background: linear-gradient(145deg, rgba(226, 18, 33, 0.03), rgba(0, 0, 0, 0.2));
         }
 
-        .danger-zone .section-label { color: #ff4444; }
+        .danger-zone .section-label { 
+            color: #ff4444; 
+            background: rgba(255, 68, 68, 0.1);
+            box-shadow: 0 2px 8px rgba(255, 68, 68, 0.2);
+        }
+        
+        .danger-btn {
+            background: transparent;
+            color: #ff4444;
+            border: 2px solid rgba(255,68,68,0.3);
+            box-shadow: none;
+            padding: 14px 32px;
+        }
+        
+        .danger-btn:hover {
+            background: rgba(255,68,68,0.1);
+            border-color: #ff4444;
+            box-shadow: 0 10px 20px rgba(255,68,68,0.15);
+            transform: translateY(-2px);
+            color: #ff4444;
+        }
+
+        @media (max-width: 768px) {
+            .settings-container {
+                padding: 24px 16px;
+                padding-bottom: 120px; /* Space for bottom nav */
+            }
+            .settings-title {
+                font-size: 2.2rem;
+            }
+            .settings-subtitle {
+                font-size: 1rem;
+            }
+            .settings-card {
+                padding: 24px;
+                border-radius: 20px;
+                gap: 24px;
+            }
+            .profile-preview-section {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                gap: 24px;
+            }
+            .current-avatar-big {
+                width: 110px;
+                height: 110px;
+                border-width: 3px;
+            }
+            .avatar-controls {
+                width: 100%;
+                align-items: center;
+            }
+            .avatar-presets {
+                justify-content: center;
+                max-height: 200px;
+            }
+            .preset-opt {
+                width: 56px;
+                height: 56px;
+                border-radius: 14px;
+            }
+            .save-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
     </style>
 </head>
 
@@ -195,6 +338,9 @@
         <div class="logo">
             <div class="logo-icon">B</div>
             <span class="logo-text">Bingo</span>
+            <button class="mobile-close-btn" onclick="toggleSidebar()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
         </div>
 
         <div class="sidebar-nav">
@@ -229,24 +375,17 @@
             <div class="nav-section friends-section">
                 <div class="nav-section-label friends-header">
                     <span>Friends</span>
-                    
                 </div>
                 <div class="friends-list" id="friendsList">
                     <!-- Dynamic Friends List -->
                     <div class="sidebar-skeleton-friend"></div>
                     <div class="sidebar-skeleton-friend"></div>
                 </div>
-                <div class="friends-user load-more-item" id="loadMoreFriendsBtn" onclick="expandFriends()" style="display: none;">
-                    <div class="friends-avatar" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
-                    </div>
-                    <span class="friends-user-name">Load more</span>
-                </div>
             </div>
         </div>
 
         <div class="sidebar-footer">
-            <a href="settings.html" class="nav-item" style="margin-bottom: 8px;">
+            <a href="settings.html" class="nav-item active" style="margin-bottom: 8px;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                 <span class="nav-label">Settings</span>
             </a>
@@ -257,12 +396,16 @@
         </div>
     </aside>
 
+    <!-- Mobile Drawer Overlay -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
     <!-- ===== MAIN ===== -->
     <div class="main">
         <div class="unified-top-bar">
             <div class="topbar-left">
-                <button class="arrow-btn" onclick="window.history.back()">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <button class="arrow-btn" onclick="toggleSidebar()" title="Toggle Menu">
+                    <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                    <svg class="hamburger-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
                 </button>
             </div>
             <div class="topbar-right">
@@ -286,33 +429,33 @@
                         </div>
 
                         <div class="profile-preview-section">
-                            <img src="" id="settingsAvatarPreview" class="current-avatar-big">
+                            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg==" id="settingsAvatarPreview" class="current-avatar-big skeleton">
                             <div class="avatar-controls">
                                 <div class="input-group">
-                                    <label>Profile Picture</label>
+                                    <label class="skeleton skeleton-text" style="width:100px; height:1em; border-radius:4px; display:inline-block;">Profile Picture</label>
                                     <div style="display: flex; gap: 12px; align-items: center;">
-                                        <button class="save-btn" style="margin-top: 0; padding: 12px 20px; font-size: 0.9rem;" onclick="document.getElementById('avatarFileInput').click()">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <button class="save-btn skeleton skeleton-text" style="margin-top: 0; padding: 12px 20px; font-size: 0.9rem;" onclick="document.getElementById('avatarFileInput').click()">
+                                            <svg class="skel-icon" style="opacity:0;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                                             Upload Photo
                                         </button>
                                         <input type="file" id="avatarFileInput" style="display: none;" accept="image/*" onchange="SettingsController.handleFileUpload(event)">
-                                        <span id="uploadStatus" style="font-size: 0.8rem; color: var(--text-dim);">No file chosen</span>
+                                        <span id="uploadStatus" class="skeleton skeleton-text" style="font-size: 0.8rem; width:80px; height:1em; border-radius:4px;">No file chosen</span>
                                     </div>
                                 </div>
                                 <input type="hidden" id="avatarUrlInput">
-                                <div class="avatar-presets" id="avatarPresets">
+                                <div class="avatar-presets skeleton" id="avatarPresets" style="min-height:60px; border-radius:12px;">
                                     <!-- Animated/Cartoon Presets will be injected -->
                                 </div>
                             </div>
                         </div>
 
                         <div class="input-group">
-                            <label>Display Name</label>
-                            <input type="text" id="displayNameInput" class="settings-input" placeholder="Your name">
+                            <label class="skeleton skeleton-text" style="width:100px; height:1em; border-radius:4px; display:inline-block;">Display Name</label>
+                            <input type="text" id="displayNameInput" class="settings-input skeleton skeleton-text" placeholder="Your name">
                         </div>
 
-                        <button id="saveProfileBtn" class="save-btn" onclick="updateProfile()">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        <button id="saveProfileBtn" class="save-btn skeleton skeleton-text" onclick="updateProfile()">
+                            <svg class="skel-icon" style="opacity:0;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                             Save Changes
                         </button>
                     </div>
@@ -324,7 +467,7 @@
                             <h3 style="margin-top: 4px;">Danger Zone</h3>
                         </div>
                         <p style="font-size: 0.9rem; color: var(--text-dim);">Logging out will end your current session on this device.</p>
-                        <button class="save-btn" style="background: rgba(255,68,68,0.1); color: #ff4444; border: 1px solid rgba(255,68,68,0.2);" onclick="handleLogout()">
+                        <button class="save-btn danger-btn" onclick="handleLogout()">
                             Sign Out of All Devices
                         </button>
                     </div>
@@ -338,11 +481,21 @@
     <script src="friends.js"></script>
     <script src="settings.js"></script>
     <script>
-        // Simple sidebar toggle for settings page
         function toggleSidebar() {
-            document.querySelector('.sidebar').classList.toggle('collapsed');
-            document.querySelector('.main').classList.toggle('sidebar-collapsed');
-            localStorage.setItem('sidebarCollapsed', document.querySelector('.sidebar').classList.contains('collapsed'));
+            const sidebar = document.querySelector(".sidebar");
+            const main = document.querySelector(".main");
+            const overlay = document.querySelector(".sidebar-overlay");
+            if (window.innerWidth <= 768) {
+                const isOpen = sidebar.classList.toggle("mobile-open");
+                if (overlay) overlay.classList.toggle("active", isOpen);
+                document.body.style.overflow = isOpen ? "hidden" : "";
+            } else {
+                const isCollapsed = sidebar.classList.toggle("collapsed");
+                localStorage.setItem("sidebarCollapsed", isCollapsed);
+                if (main) {
+                    main.style.marginLeft = isCollapsed ? "84px" : "260px";
+                }
+            }
         }
         function handleLogout() {
            window.supabase.auth.signOut().then(() => {
