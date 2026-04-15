@@ -34,6 +34,14 @@ window.toggleTheme = () => {
 
 // ── State ──
 let currentSeries = null;
+let currentSourceIndex = 0;
+
+const seriesSources = [
+    (id, s, e) => `https://vidlink.pro/tv/${id}/${s}/${e}`,
+    (id, s, e) => `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}`,
+    (id, s, e) => `https://vidsrc.me/embed/tv/${id}/${s}/${e}`,
+    (id, s, e) => `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
+];
 let seriesEpisodes = [];
 let selectedSeason = 1;
 let selectedEpisode = 1;
@@ -442,7 +450,11 @@ async function openPlayer(series) {
   if (mainContent) mainContent.style.visibility = "hidden";
 
   currentSeries = series;
+  currentSourceIndex = 0;
   playerStarted = false;
+  
+  const btnLabel = document.querySelector("#player-source-btn span");
+  if (btnLabel) btnLabel.textContent = "SERVER 1";
 
   const intro = document.getElementById("player-intro-layer");
   const inter = document.getElementById("player-interaction-layer");
@@ -554,8 +566,7 @@ window.closePlayer = () => {
 function loadPlayerSource(series) {
     const iframe = document.getElementById("movie-iframe");
     const id = series.imdb_code || series.id;
-    // Switching to vidsrc.to for better embed reliability
-    iframe.src = `https://vidsrc.to/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`;
+    iframe.src = seriesSources[currentSourceIndex](id, selectedSeason, selectedEpisode);
 
     // Reset iframe onload logic
     iframe.style.opacity = "0";
@@ -592,6 +603,35 @@ function loadPlayerSource(series) {
         }
     };
 }
+
+window.nextSource = () => {
+    currentSourceIndex = (currentSourceIndex + 1) % seriesSources.length;
+    
+    const btnLabel = document.querySelector("#player-source-btn span");
+    if (btnLabel) btnLabel.textContent = `SERVER ${currentSourceIndex + 1}`;
+
+    if (currentSeries) {
+        playerStarted = false;
+        window.playerStarted = false;
+        loadPlayerSource(currentSeries);
+        
+        // Reset UI state
+        const iframe = document.getElementById("movie-iframe");
+        const intro = document.getElementById("player-intro-layer");
+        const spin = document.getElementById("player-spinner");
+        const playBtn = document.getElementById("player-play-svg");
+        const interLayer = document.getElementById("player-interaction-layer");
+        
+        if (iframe) { iframe.style.opacity = "0"; iframe.style.pointerEvents = "none"; }
+        if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; }
+        if (spin) { spin.style.display = "block"; spin.style.opacity = "1"; }
+        if (playBtn) playBtn.style.display = "none";
+        if (interLayer) { interLayer.style.display = "flex"; interLayer.style.pointerEvents = "auto"; }
+
+        const recovery = document.getElementById("player-recovery");
+        if (recovery) recovery.remove();
+    }
+};
 
 window.toggleFullscreen = () => {
   const wrap = document.getElementById("video-wrap");

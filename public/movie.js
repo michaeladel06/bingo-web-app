@@ -34,6 +34,14 @@ window.toggleTheme = () => {
 // ====== MOVIE DETAILS — movie.js ====== //
 let currentMovie = null;
 let isSynopsisExpanded = false;
+let currentSourceIndex = 0;
+
+const movieSources = [
+    (id) => `https://vidlink.pro/movie/${id}`,
+    (id) => `https://vidsrc.xyz/embed/movie/${id}`,
+    (id) => `https://vidsrc.me/embed/movie/${id}`,
+    (id) => `https://vidsrc.to/embed/movie/${id}`
+];
 
 // ── UI Helpers ──
 
@@ -358,6 +366,11 @@ function startPlayback() {
 }
 
 async function openPlayer(movie) {
+    currentMovie = movie;
+    currentSourceIndex = 0;
+    const btnLabel = document.querySelector("#player-source-btn span");
+    if (btnLabel) btnLabel.textContent = "SERVER 1";
+
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     
@@ -484,9 +497,37 @@ window.reloadPlayer = () => {
 function loadPlayerSource(movie) {
     const iframe = document.getElementById("movie-iframe");
     const id = movie.imdb_code || movie.id;
-    // Switching to vidsrc.to for better embed reliability
-    iframe.src = `https://vidsrc.to/embed/movie/${id}`;
+    iframe.src = movieSources[currentSourceIndex](id);
 }
+
+window.nextSource = () => {
+    currentSourceIndex = (currentSourceIndex + 1) % movieSources.length;
+    
+    const btnLabel = document.querySelector("#player-source-btn span");
+    if (btnLabel) btnLabel.textContent = `SERVER ${currentSourceIndex + 1}`;
+
+    if (currentMovie) {
+        playerStarted = false;
+        window.playerStarted = false;
+        loadPlayerSource(currentMovie);
+        
+        // Reset UI state for reloading
+        const iframe = document.getElementById("movie-iframe");
+        const intro = document.getElementById("player-intro-layer");
+        const spin = document.getElementById("player-spinner");
+        const playBtn = document.getElementById("player-play-svg");
+        const interLayer = document.getElementById("player-interaction-layer");
+        
+        if (iframe) { iframe.style.opacity = "0"; iframe.style.pointerEvents = "none"; }
+        if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; }
+        if (spin) { spin.style.display = "block"; spin.style.opacity = "1"; }
+        if (playBtn) playBtn.style.display = "none";
+        if (interLayer) { interLayer.style.display = "flex"; interLayer.style.pointerEvents = "auto"; }
+        
+        const recovery = document.getElementById("player-recovery");
+        if (recovery) recovery.remove();
+    }
+};
 
 async function openTrailer(code) {
     const modal = document.getElementById("player-modal");
