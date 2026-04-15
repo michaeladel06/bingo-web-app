@@ -37,10 +37,8 @@ let isSynopsisExpanded = false;
 let currentSourceIndex = 0;
 
 const movieSources = [
-    (id) => `https://vidlink.pro/movie/${id}`,
     (id) => `https://vidsrc.xyz/embed/movie/${id}`,
-    (id) => `https://vidsrc.me/embed/movie/${id}`,
-    (id) => `https://vidsrc.to/embed/movie/${id}`
+    (id) => `https://vidsrc.me/embed/movie/${id}`
 ];
 
 // ── UI Helpers ──

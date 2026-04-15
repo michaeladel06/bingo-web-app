@@ -37,10 +37,8 @@ let currentSeries = null;
 let currentSourceIndex = 0;
 
 const seriesSources = [
-    (id, s, e) => `https://vidlink.pro/tv/${id}/${s}/${e}`,
     (id, s, e) => `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}`,
-    (id, s, e) => `https://vidsrc.me/embed/tv/${id}/${s}/${e}`,
-    (id, s, e) => `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
+    (id, s, e) => `https://vidsrc.me/embed/tv/${id}/${s}/${e}`
 ];
 let seriesEpisodes = [];
 let selectedSeason = 1;
