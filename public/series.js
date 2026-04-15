@@ -459,26 +459,33 @@ async function openPlayer(series) {
 
   if (iframe) {
     iframe.style.opacity = "0";
+    iframe.style.pointerEvents = "none";
     loadPlayerSource(series);
+  }
+
+  // Reset click-shield
+  const clickShield = document.getElementById("iframe-click-shield");
+  if (clickShield) {
+    clickShield.style.display = "none";
+    clickShield.style.pointerEvents = "none";
   }
 }
 
 window.startPlayback = () => {
     if (playerStarted) return;
     playerStarted = true;
+    window.playerStarted = true;
+
     const intro = document.getElementById("player-intro-layer");
     const iframe = document.getElementById("movie-iframe");
     const spin = document.getElementById("player-spinner");
     const playSvg = document.getElementById("player-play-svg");
-    const shield = document.getElementById("iframe-shield");
     const interaction = document.getElementById("player-interaction-layer");
 
     if (playSvg) {
         playSvg.style.opacity = "0";
         setTimeout(() => playSvg.style.display = "none", 400);
     }
-
-    // Direct reveal
     if (intro) {
         intro.style.opacity = "0";
         setTimeout(() => intro.style.display = "none", 1200);
@@ -488,40 +495,59 @@ window.startPlayback = () => {
         setTimeout(() => spin.style.display = "none", 1200);
     }
 
-    // Buffer Click Shield: One invisible click to clear potential ad triggers
-    if (interaction) {
-        interaction.style.background = "transparent";
-        interaction.style.backdropFilter = "none";
-        const clearShield = (e) => {
-            if (e) e.stopPropagation();
-            interaction.style.display = "none";
-            interaction.style.pointerEvents = "none";
-        };
-        interaction.onclick = clearShield;
-        interaction.addEventListener('touchstart', clearShield, { once: true, passive: false });
+    // Make iframe visible but block with absorber shield first
+    if (iframe) {
+        iframe.style.opacity = "1";
+        iframe.style.pointerEvents = "none";
     }
 
-    if (iframe) iframe.style.opacity = "1";
-    if (shield) shield.style.display = "none";
-    
+    // Transparent absorber: catches the first tap (ad bait), then removes itself
+    const clickShield = document.getElementById("iframe-click-shield");
+    if (clickShield) {
+        clickShield.style.display = "block";
+        clickShield.style.pointerEvents = "auto";
+        const absorb = (e) => {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            clickShield.style.display = "none";
+            clickShield.style.pointerEvents = "none";
+            if (iframe) iframe.style.pointerEvents = "auto";
+        };
+        clickShield.addEventListener("click", absorb, { once: true });
+        clickShield.addEventListener("touchstart", absorb, { once: true, passive: false });
+    }
+
+    if (interaction) {
+        interaction.style.pointerEvents = "none";
+        interaction.style.display = "none";
+    }
+
     const nextBtn = document.getElementById("next-source-btn");
     if (nextBtn) nextBtn.style.display = "flex";
-    
+
     trackWatchTime();
 };
 
 window.closePlayer = () => {
     if (watchTimer) clearInterval(watchTimer);
     watchTimer = null;
+    window.playerStarted = false;
+
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     modal.style.display = "none";
     document.body.style.overflow = "auto";
     if (mainContent) mainContent.style.visibility = "visible";
-    document.getElementById("movie-iframe").src = "";
-    // Reset layer states for next open
+
+    const iframe = document.getElementById("movie-iframe");
+    if (iframe) { iframe.src = ""; iframe.style.pointerEvents = "none"; iframe.style.opacity = "0"; }
+
     const interLayer = document.getElementById("player-interaction-layer");
-    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.zIndex = "100"; }
+    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.display = "none"; }
+
+    const clickShield = document.getElementById("iframe-click-shield");
+    if (clickShield) { clickShield.style.display = "none"; clickShield.style.pointerEvents = "none"; }
+
     playerStarted = false;
 };
 
@@ -539,42 +565,30 @@ function loadPlayerSource(series) {
 
         if (spinner) { spinner.style.opacity = "0"; setTimeout(() => spinner.style.display = "none", 400); }
 
-        // Show play button on both mobile and desktop
         if (playSvg) {
             playSvg.style.display = "block";
             setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
         }
 
-        // Iframe loads hidden behind overlay
+        // Iframe loads hidden — can't click yet
         iframe.style.opacity = "0.001";
-        iframe.style.pointerEvents = "auto";
+        iframe.style.pointerEvents = "none";
 
         // Interaction layer on top — tap/click starts playback
         if (interLayer) {
+            interLayer.style.display = "flex";
             interLayer.style.pointerEvents = "auto";
             interLayer.style.zIndex = "100";
             interLayer.style.cursor = "pointer";
 
-            // Desktop: click starts playback
-            interLayer.onclick = () => {
+            const triggerPlay = (e) => {
+                if (e) { e.preventDefault(); e.stopPropagation(); }
                 if (!playerStarted) startPlayback();
             };
 
-            // Mobile: touchstart starts playback (faster response)
-            interLayer.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                if (!playerStarted) startPlayback();
-            }, { once: true, passive: false });
+            interLayer.onclick = triggerPlay;
+            interLayer.addEventListener('touchstart', triggerPlay, { once: true, passive: false });
         }
-
-        // Desktop fallback: blur event
-        const trigger = () => {
-            if (document.activeElement === iframe && !playerStarted) {
-                startPlayback();
-                window.removeEventListener("blur", trigger);
-            }
-        };
-        window.addEventListener("blur", trigger);
     };
 }
 

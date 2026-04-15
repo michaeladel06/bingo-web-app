@@ -249,19 +249,18 @@ function trackWatchTime() {
 function startPlayback() {
     if (playerStarted) return;
     playerStarted = true;
+    window.playerStarted = true; // expose to adshield
+
     const intro = document.getElementById("player-intro-layer");
     const iframe = document.getElementById("movie-iframe");
     const spin = document.getElementById("player-spinner");
     const playSvg = document.getElementById("player-play-svg");
-    const shield = document.getElementById("iframe-shield");
     const interaction = document.getElementById("player-interaction-layer");
 
     if (playSvg) {
         playSvg.style.opacity = "0";
         setTimeout(() => playSvg.style.display = "none", 400);
     }
-
-    // Direct reveal
     if (intro) {
         intro.style.opacity = "0";
         setTimeout(() => intro.style.display = "none", 1200);
@@ -271,21 +270,35 @@ function startPlayback() {
         setTimeout(() => spin.style.display = "none", 1200);
     }
 
-    // Buffer Click Shield: Keep interaction layer active but transparent.
-    // The first click on the player clears this shield instead of hitting the iframe ad.
-    if (interaction) {
-        interaction.style.background = "transparent";
-        interaction.style.backdropFilter = "none";
-        const clearShield = (e) => {
-            if (e) e.stopPropagation();
-            interaction.style.display = "none";
-            interaction.style.pointerEvents = "none";
-        };
-        interaction.onclick = clearShield;
-        interaction.addEventListener('touchstart', clearShield, { once: true, passive: false });
+    // Phase 1: Make iframe visible but still blocked by the click-shield
+    if (iframe) {
+        iframe.style.opacity = "1";
+        iframe.style.pointerEvents = "none"; // shield handles clicks first
     }
 
-    if (iframe) iframe.style.opacity = "1";
+    // Transparent click absorber — catches the FIRST tap (which would be an ad click)
+    // then removes itself so subsequent taps reach the real player controls
+    const clickShield = document.getElementById("iframe-click-shield");
+    if (clickShield) {
+        clickShield.style.display = "block";
+        clickShield.style.pointerEvents = "auto";
+        const absorb = (e) => {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            clickShield.style.display = "none";
+            clickShield.style.pointerEvents = "none";
+            if (iframe) iframe.style.pointerEvents = "auto";
+        };
+        clickShield.addEventListener("click", absorb, { once: true });
+        clickShield.addEventListener("touchstart", absorb, { once: true, passive: false });
+    }
+
+    // Hide the interaction overlay so the real iframe is reachable
+    if (interaction) {
+        interaction.style.pointerEvents = "none";
+        interaction.style.display = "none";
+    }
+
     trackWatchTime();
 }
 
@@ -323,9 +336,18 @@ async function openPlayer(movie) {
     if (interaction) {
         interaction.style.pointerEvents = "none";
         interaction.style.opacity = "1";
+        interaction.style.display = "flex";
+    }
+
+    // Ensure click-shield is hidden at start
+    const clickShield = document.getElementById("iframe-click-shield");
+    if (clickShield) {
+        clickShield.style.display = "none";
+        clickShield.style.pointerEvents = "none";
     }
 
     iframe.style.opacity = "0";
+    iframe.style.pointerEvents = "none";
     loadPlayerSource(movie);
     
     iframe.onload = () => {
@@ -333,57 +355,53 @@ async function openPlayer(movie) {
             spinner.style.opacity = "0";
             setTimeout(() => spinner.style.display = "none", 400);
         }
-        // Show play button on both mobile and desktop
         if (playSvg) {
             playSvg.style.display = "block";
             setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
         }
 
-        // Iframe loads hidden behind overlay
+        // Iframe loads hidden (opacity near 0) - can't click yet
         iframe.style.opacity = "0.001";
-        iframe.style.pointerEvents = "auto";
+        iframe.style.pointerEvents = "none";
 
         // Interaction layer sits on top — tap/click starts playback
         if (interaction) {
+            interaction.style.display = "flex";
             interaction.style.pointerEvents = "auto";
             interaction.style.zIndex = "100";
             interaction.style.cursor = "pointer";
 
-            // Desktop: click starts playback
-            interaction.onclick = () => {
+            const triggerPlay = (e) => {
+                if (e) { e.preventDefault(); e.stopPropagation(); }
                 if (!playerStarted) startPlayback();
             };
 
-            // Mobile: touchstart also starts playback (faster response)
-            interaction.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                if (!playerStarted) startPlayback();
-            }, { once: true, passive: false });
+            interaction.onclick = triggerPlay;
+            interaction.addEventListener('touchstart', triggerPlay, { once: true, passive: false });
         }
-
-        // Desktop fallback: blur event when iframe gains focus
-        const trigger = () => {
-            if (document.activeElement === iframe && !playerStarted && document.visibilityState === 'visible') {
-                startPlayback();
-                window.removeEventListener("blur", trigger);
-            }
-        };
-        window.addEventListener("blur", trigger);
     };
 }
 
 window.closePlayer = () => {
     if (watchTimer) clearInterval(watchTimer);
     watchTimer = null;
+    window.playerStarted = false;
+
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     modal.style.display = "none";
     document.body.style.overflow = "auto";
     if (mainContent) mainContent.style.visibility = "visible";
-    document.getElementById("movie-iframe").src = "";
-    // Reset layer states for next open
+
+    const iframe = document.getElementById("movie-iframe");
+    if (iframe) { iframe.src = ""; iframe.style.pointerEvents = "none"; iframe.style.opacity = "0"; }
+
     const interLayer = document.getElementById("player-interaction-layer");
-    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.zIndex = "100"; }
+    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.display = "none"; }
+
+    const clickShield = document.getElementById("iframe-click-shield");
+    if (clickShield) { clickShield.style.display = "none"; clickShield.style.pointerEvents = "none"; }
+
     playerStarted = false;
 };
 

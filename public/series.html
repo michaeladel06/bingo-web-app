@@ -357,7 +357,16 @@
                         </iframe>
                     </div>
 
-                    <div id="iframe-shield" style="display:none;"></div>
+                    <!-- Ad Absorber Shield: catches first rogue tap before player takes over -->
+                    <div id="iframe-click-shield" style="
+                        display: none;
+                        position: absolute;
+                        inset: 0;
+                        z-index: 200;
+                        background: transparent;
+                        cursor: pointer;
+                        pointer-events: none;
+                    "></div>
                 </div>
             </div>
         </div>
