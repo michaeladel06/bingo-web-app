@@ -328,14 +328,14 @@
                     </div>
 
                     <!-- Layer 2: The Click-Through Interaction (Invisible but clickable) -->
-                    <div id="player-interaction-layer" class="player-interaction-layer">
-                         <iframe id="movie-iframe" class="movie-iframe" src=""
-                             allowfullscreen="true"
-                             webkitallowfullscreen="true"
-                             mozallowfullscreen="true"
-                             allow="autoplay; encrypted-media; fullscreen *; picture-in-picture *; web-share">
-                         </iframe>
-                    </div>
+                    <div id="player-interaction-layer" class="player-interaction-layer"></div>
+
+                    <iframe id="movie-iframe" class="movie-iframe" src=""
+                        allowfullscreen="true"
+                        webkitallowfullscreen="true"
+                        mozallowfullscreen="true"
+                        allow="autoplay; encrypted-media; fullscreen *; picture-in-picture *; web-share">
+                    </iframe>
 
                     <!-- Ad Absorber Shield: catches first rogue tap before player takes over -->
                     <div id="iframe-click-shield" style="
