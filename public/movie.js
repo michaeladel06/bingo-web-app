@@ -34,12 +34,6 @@ window.toggleTheme = () => {
 // ====== MOVIE DETAILS — movie.js ====== //
 let currentMovie = null;
 let isSynopsisExpanded = false;
-let currentSourceIndex = 0;
-
-const movieSources = [
-    (id) => `https://vidsrc.xyz/embed/movie/${id}`,
-    (id) => `https://vidsrc.me/embed/movie/${id}`
-];
 
 // ── UI Helpers ──
 
@@ -243,60 +237,6 @@ window.loadMoreSimilar = () => {
 // Player Logic
 let playerStarted = false;
 let watchTimer = null;
-let healthMonitor = null;
-
-function monitorIframeHealth() {
-    if (healthMonitor) clearInterval(healthMonitor);
-    const iframe = document.getElementById("movie-iframe");
-    if (!iframe) return;
-
-    healthMonitor = setInterval(() => {
-        if (!playerStarted) { clearInterval(healthMonitor); return; }
-        try {
-            // If iframe src got wiped or navigated away, show recovery
-            const src = iframe.src;
-            if (!src || src === 'about:blank' || src === '') {
-                showPlayerRecovery();
-                clearInterval(healthMonitor);
-            }
-        } catch(e) {}
-    }, 2000);
-}
-
-function showPlayerRecovery() {
-    const wrap = document.getElementById("video-wrap");
-    if (!wrap || document.getElementById("player-recovery")) return;
-
-    const rec = document.createElement("div");
-    rec.id = "player-recovery";
-    rec.style.cssText = `
-        position: absolute; inset: 0; z-index: 500;
-        display: flex; flex-direction: column;
-        align-items: center; justify-content: center;
-        background: rgba(10,10,13,0.95);
-        color: #fff; gap: 20px; text-align: center;
-        border-radius: 16px;
-    `;
-    rec.innerHTML = `
-        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
-        <div style="font-family:'Outfit',sans-serif;font-size:1.3rem;font-weight:700;">Player Disconnected</div>
-        <div style="font-size:0.9rem;color:rgba(255,255,255,0.5);max-width:280px;">The player source lost connection. Click below to reload.</div>
-        <button onclick="reloadPlayer()" style="
-            background: var(--primary); color: #fff; border: none;
-            padding: 14px 32px; border-radius: 14px;
-            font-weight: 700; font-size: 1rem; cursor: pointer;
-            display: flex; align-items: center; gap: 10px;
-            box-shadow: 0 10px 20px rgba(226,18,33,0.3);
-        ">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-            Reload Player
-        </button>
-    `;
-
-    // Position relative to video-wrap
-    wrap.style.position = "relative";
-    wrap.appendChild(rec);
-}
 
 function trackWatchTime() {
     if (watchTimer) clearInterval(watchTimer);
@@ -309,18 +249,17 @@ function trackWatchTime() {
 function startPlayback() {
     if (playerStarted) return;
     playerStarted = true;
-    window.playerStarted = true; // expose to adshield
-
     const intro = document.getElementById("player-intro-layer");
     const iframe = document.getElementById("movie-iframe");
     const spin = document.getElementById("player-spinner");
     const playSvg = document.getElementById("player-play-svg");
-    const interaction = document.getElementById("player-interaction-layer");
 
     if (playSvg) {
         playSvg.style.opacity = "0";
         setTimeout(() => playSvg.style.display = "none", 400);
     }
+
+    // Direct reveal
     if (intro) {
         intro.style.opacity = "0";
         setTimeout(() => intro.style.display = "none", 1200);
@@ -329,46 +268,11 @@ function startPlayback() {
         spin.style.opacity = "0";
         setTimeout(() => spin.style.display = "none", 1200);
     }
-
-    // Phase 1: Make iframe visible but still blocked by the click-shield
-    if (iframe) {
-        iframe.style.opacity = "1";
-        iframe.style.pointerEvents = "none"; // shield handles clicks first
-    }
-
-    // Transparent click absorber — catches the FIRST tap (which would be an ad click)
-    // then removes itself so subsequent taps reach the real player controls
-    const clickShield = document.getElementById("iframe-click-shield");
-    if (clickShield) {
-        clickShield.style.display = "block";
-        clickShield.style.pointerEvents = "auto";
-        const absorb = (e) => {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            clickShield.style.display = "none";
-            clickShield.style.pointerEvents = "none";
-            if (iframe) iframe.style.pointerEvents = "auto";
-        };
-        clickShield.addEventListener("click", absorb, { once: true });
-        clickShield.addEventListener("touchstart", absorb, { once: true, passive: false });
-    }
-
-    // Hide the interaction overlay so the real iframe is reachable
-    if (interaction) {
-        interaction.style.pointerEvents = "none";
-        interaction.style.display = "none";
-    }
-
+    if (iframe) iframe.style.opacity = "1";
     trackWatchTime();
-    monitorIframeHealth();
 }
 
 async function openPlayer(movie) {
-    currentMovie = movie;
-    currentSourceIndex = 0;
-    const btnLabel = document.querySelector("#player-source-btn span");
-    if (btnLabel) btnLabel.textContent = "SERVER 1";
-
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     
@@ -399,133 +303,54 @@ async function openPlayer(movie) {
         playSvg.style.opacity = "0";
     }
 
-    if (interaction) {
-        interaction.style.pointerEvents = "none";
-        interaction.style.opacity = "1";
-        interaction.style.display = "flex";
-    }
-
-    // Ensure click-shield is hidden at start
-    const clickShield = document.getElementById("iframe-click-shield");
-    if (clickShield) {
-        clickShield.style.display = "none";
-        clickShield.style.pointerEvents = "none";
-    }
-
-    iframe.style.opacity = "0";
-    iframe.style.pointerEvents = "none";
-    loadPlayerSource(movie);
-    
-    iframe.onload = () => {
-        if (spinner) {
-            spinner.style.opacity = "0";
-            setTimeout(() => spinner.style.display = "none", 400);
-        }
-        if (playSvg) {
-            playSvg.style.display = "block";
-            setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
-        }
-
-        // Iframe loads hidden (opacity near 0) - can't click yet
-        iframe.style.opacity = "0.001";
+    if (iframe) {
+        iframe.style.opacity = "0";
         iframe.style.pointerEvents = "none";
+        loadPlayerSource(movie);
+    }
 
-        // Interaction layer sits on top — tap/click starts playback
-        if (interaction) {
-            interaction.style.display = "flex";
-            interaction.style.pointerEvents = "auto";
-            interaction.style.zIndex = "100";
-            interaction.style.cursor = "pointer";
+    if (iframe) {
+        iframe.onload = () => {
+            if (spinner) {
+                spinner.style.opacity = "0";
+                setTimeout(() => spinner.style.display = "none", 400);
+            }
+            if (playSvg) { 
+                playSvg.style.display = "block"; 
+                setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
+            }
+            
+            if (interaction) interaction.style.pointerEvents = "auto";
+            iframe.style.opacity = "0.001";
+            iframe.style.pointerEvents = "auto";
 
-            const triggerPlay = (e) => {
-                if (e) { e.preventDefault(); e.stopPropagation(); }
-                if (!playerStarted) startPlayback();
+            const trigger = () => {
+                if (document.activeElement === iframe && !playerStarted) {
+                    startPlayback();
+                    window.removeEventListener("blur", trigger);
+                }
             };
-
-            interaction.onclick = triggerPlay;
-            interaction.addEventListener('touchstart', triggerPlay, { once: true, passive: false });
-        }
-    };
+            window.addEventListener("blur", trigger);
+        };
+    }
 }
 
 window.closePlayer = () => {
     if (watchTimer) clearInterval(watchTimer);
-    if (healthMonitor) clearInterval(healthMonitor);
     watchTimer = null;
-    healthMonitor = null;
-    window.playerStarted = false;
-
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     modal.style.display = "none";
     document.body.style.overflow = "auto";
     if (mainContent) mainContent.style.visibility = "visible";
-
-    const iframe = document.getElementById("movie-iframe");
-    if (iframe) { iframe.src = ""; iframe.style.pointerEvents = "none"; iframe.style.opacity = "0"; }
-
-    const interLayer = document.getElementById("player-interaction-layer");
-    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.display = "none"; }
-
-    const clickShield = document.getElementById("iframe-click-shield");
-    if (clickShield) { clickShield.style.display = "none"; clickShield.style.pointerEvents = "none"; }
-
-    const recovery = document.getElementById("player-recovery");
-    if (recovery) recovery.remove();
-
-    playerStarted = false;
-};
-
-window.reloadPlayer = () => {
-    const recovery = document.getElementById("player-recovery");
-    if (recovery) recovery.remove();
-    if (currentMovie) {
-        playerStarted = false;
-        window.playerStarted = false;
-        loadPlayerSource(currentMovie);
-        const iframe = document.getElementById("movie-iframe");
-        const intro = document.getElementById("player-intro-layer");
-        const spinner = document.getElementById("player-spinner");
-        if (iframe) { iframe.style.opacity = "0"; iframe.style.pointerEvents = "none"; }
-        if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; }
-        if (spinner) { spinner.style.display = "block"; spinner.style.opacity = "1"; }
-    }
+    document.getElementById("movie-iframe").src = "";
 };
 
 function loadPlayerSource(movie) {
     const iframe = document.getElementById("movie-iframe");
     const id = movie.imdb_code || movie.id;
-    iframe.src = movieSources[currentSourceIndex](id);
+    iframe.src = `https://vidsrc.me/embed/movie/${id}`;
 }
-
-window.nextSource = () => {
-    currentSourceIndex = (currentSourceIndex + 1) % movieSources.length;
-    
-    const btnLabel = document.querySelector("#player-source-btn span");
-    if (btnLabel) btnLabel.textContent = `SERVER ${currentSourceIndex + 1}`;
-
-    if (currentMovie) {
-        playerStarted = false;
-        window.playerStarted = false;
-        loadPlayerSource(currentMovie);
-        
-        // Reset UI state for reloading
-        const iframe = document.getElementById("movie-iframe");
-        const intro = document.getElementById("player-intro-layer");
-        const spin = document.getElementById("player-spinner");
-        const playBtn = document.getElementById("player-play-svg");
-        const interLayer = document.getElementById("player-interaction-layer");
-        
-        if (iframe) { iframe.style.opacity = "0"; iframe.style.pointerEvents = "none"; }
-        if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; }
-        if (spin) { spin.style.display = "block"; spin.style.opacity = "1"; }
-        if (playBtn) playBtn.style.display = "none";
-        if (interLayer) { interLayer.style.display = "flex"; interLayer.style.pointerEvents = "auto"; }
-        
-        const recovery = document.getElementById("player-recovery");
-        if (recovery) recovery.remove();
-    }
-};
 
 async function openTrailer(code) {
     const modal = document.getElementById("player-modal");

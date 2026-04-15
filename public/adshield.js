@@ -1,200 +1,212 @@
 /**
- * AdShield v3.1 — Safe Ad & Popup Suppression
- * Protects against popups, redirects, and ad overlays
- * WITHOUT interfering with page content rendering.
+ * AdShield v2.5 - Professional Content Protection & Interaction Security
+ * Designed for High-Premium Movie Streaming Experiences.
  */
 (function () {
-  "use strict";
-
   const log = (msg) =>
     console.log(`%c[AdShield] ${msg}`, "color: #ff1a17; font-weight: bold;");
 
-  // ─────────────────────────────────────────────────
-  // 1. BLOCK ALL POPUP / NEW-TAB APIS
-  // ─────────────────────────────────────────────────
-  const _nativeOpen = window.open.bind(window);
-
-  const block = function (url, target) {
-    log("Blocked popup: " + (url || ""));
-    try {
-      const w = _nativeOpen(url, target);
-      if (w) w.close();
-    } catch (e) {}
+  // --- 1. Global API Protection ---
+  const block = function () {
+    log("Blocked popup/dialog attempt");
     return null;
   };
 
   try {
-    Object.defineProperty(window, "open", {
-      value: block,
-      writable: false,
-      configurable: false,
+    const APIs = ["open", "alert", "confirm", "prompt", "showModalDialog"];
+    APIs.forEach((api) => {
+      Object.defineProperty(window, api, {
+        value: block,
+        writable: false,
+        configurable: false,
+      });
     });
   } catch (e) {
-    window.open = block;
+    window.open = window.alert = window.confirm = window.prompt = block;
   }
 
-  // Silence alert/confirm/prompt (ad networks abuse these)
-  window.alert   = () => {};
-  window.confirm = () => false;
-  window.prompt  = () => null;
+  // --- 2. Link & Navigation Security ---
+  document.addEventListener(
+    "click",
+    function (e) {
+      const a = e.target.closest("a");
+      if (a) {
+        // Block all target="_blank"
+        if (a.target === "_blank") {
+          a.target = "_self";
+          log('Stripped target="_blank"');
+        }
+        // Block external redirects
+        const isExternal = a.host && !window.location.host.includes(a.host);
+        if (isExternal && !a.href.startsWith("javascript:")) {
+          e.preventDefault();
+          e.stopPropagation();
+          log(`Blocked external link: ${a.href}`);
+          return false;
+        }
+      }
+    },
+    true,
+  );
 
-  // ─────────────────────────────────────────────────
-  // 2. BLOCK EXTERNAL LINK NAVIGATION
-  // ─────────────────────────────────────────────────
-  document.addEventListener("click", function (e) {
-    const a = e.target.closest("a");
-    if (!a) return;
-
-    // Strip _blank
-    if (a.target === "_blank") {
-      a.removeAttribute("target");
-    }
-
-    // Block external navigation (only for actual <a> elements with href)
-    const isExternal = a.host && a.host !== window.location.host;
-    if (isExternal && a.href && !a.href.startsWith("javascript:")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      log("Blocked external link: " + a.href);
-      return false;
-    }
-  }, true);
-
-  // ─────────────────────────────────────────────────
-  // 3. PREVENT CONSOLE CLEAR (anti-debug scripts)
-  // ─────────────────────────────────────────────────
-  console.clear = () => log("Blocked console.clear().");
-
-  // ─────────────────────────────────────────────────
-  // 4. DOM MUTATION MONITOR
-  //    Only kills injected <script> tags with bad domains
-  //    and injected <a target=_blank> links.
-  //    Does NOT touch elements by z-index (too aggressive).
-  // ─────────────────────────────────────────────────
-  const badScriptKeywords = [
-    "popcash", "popads", "exoclick", "trafficjunky",
-    "adsterra", "hilltopads", "doubleclick", "disable-devtool",
-    "devtools-detector",
-  ];
-
+  // --- 3. DOM Integrity Monitor ---
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((m) => {
       m.addedNodes.forEach((node) => {
-        if (!node || node.nodeType !== 1) return;
+        if (node.nodeType !== 1) return;
 
-        // Strip _blank from injected links
+        // Cleanup <a> tags
         if (node.tagName === "A" && node.target === "_blank") {
           node.removeAttribute("target");
         }
 
-        // Kill known bad ad scripts
+        // Remove suspicious high-z elements (common in ad overlays)
+        const style = window.getComputedStyle(node);
+        const zIndex = parseInt(style.zIndex);
+        if (
+          zIndex > 1000 &&
+          !node.closest(".sidebar") &&
+          !node.closest(".player-modal") &&
+          !node.closest(".topbar") &&
+          node.id !== "crew-ftip"
+        ) {
+          log("Removed high-z-index injected overlay");
+          node.remove();
+        }
+
+        // Auto-remove known ad domains in scripts
         if (node.tagName === "SCRIPT" && node.src) {
-          const src = node.src.toLowerCase();
-          if (badScriptKeywords.some((k) => src.includes(k))) {
+          const skechy = [
+            "ads",
+            "pop",
+            "track",
+            "analytic",
+            "click",
+            "doubleclick",
+          ];
+          if (
+            skechy.some((s) => node.src.includes(s)) &&
+            !node.src.includes("webtorrent")
+          ) {
+            log(`Blocked sketchy script: ${node.src}`);
             node.remove();
-            log("Killed bad script: " + node.src);
           }
         }
       });
     });
   });
-
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
   });
 
-  // ─────────────────────────────────────────────────
-  // 5. BLUR / POPUNDER PROTECTION
-  //    If an iframe is the active element and the page loses
-  //    focus, immediately refocus the window.
-  // ─────────────────────────────────────────────────
+  // --- 4. Special Iframe Interception ---
+  const origAppend = Node.prototype.appendChild;
+  Node.prototype.appendChild = function (child) {
+    if (child.tagName === "IFRAME") {
+      log("Infecting new iframe with protection");
+      try {
+        // Ensure the iframe's internal window.open is also blocked
+        Object.defineProperty(child.contentWindow, "open", {
+          value: block,
+          writable: false,
+          configurable: false,
+        });
+      } catch (e) {}
+    }
+    return origAppend.call(this, child);
+  };
+
+  // --- 5. Popunder & Blur Protection ---
+  let lastBlur = 0;
   window.addEventListener("blur", () => {
-    if (
-      document.activeElement &&
-      document.activeElement.tagName === "IFRAME" &&
-      !window.playerStarted
-    ) {
-      log("Iframe blur detected (pre-playback) — refocusing.");
-      setTimeout(() => {
-        document.activeElement.blur();
-        window.focus();
-      }, 0);
+    lastBlur = Date.now();
+    // If we lose focus while an iframe is active, an ad likely popped up
+    if (document.activeElement && document.activeElement.tagName === "IFRAME") {
+      log("Potential popup detected via blur - Re-focusing");
+      setTimeout(() => window.focus(), 100);
     }
   });
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && !window.playerStarted) {
-      log("Page hidden before playback — possible popunder.");
-      window.focus();
-    }
-  });
+  // --- 6. History & Redirect Protection ---
+  const originalPushState = history.pushState;
+  const originalReplaceState = history.replaceState;
 
-  // ─────────────────────────────────────────────────
-  // 6. HISTORY HIJACK PROTECTION
-  // ─────────────────────────────────────────────────
+  // Only allow history changes to our own domain or relative paths
   const isSafeUrl = (url) => {
     if (!url) return true;
     try {
-      return new URL(url, window.location.origin).origin === window.location.origin;
+      const u = new URL(url, window.location.origin);
+      return u.origin === window.location.origin;
     } catch (e) {
-      return true;
+      return true; // Path likely relative
     }
   };
 
-  const _origPush    = history.pushState;
-  const _origReplace = history.replaceState;
-
-  history.pushState = function (s, t, url) {
-    if (isSafeUrl(url)) return _origPush.apply(this, arguments);
-    log("Blocked history.pushState → " + url);
+  history.pushState = function (state, title, url) {
+    if (isSafeUrl(url)) return originalPushState.apply(this, arguments);
+    log(`Blocked history.pushState to external: ${url}`);
+  };
+  history.replaceState = function (state, title, url) {
+    if (isSafeUrl(url)) return originalReplaceState.apply(this, arguments);
+    log(`Blocked history.replaceState to external: ${url}`);
   };
 
-  history.replaceState = function (s, t, url) {
-    if (isSafeUrl(url)) return _origReplace.apply(this, arguments);
-    log("Blocked history.replaceState → " + url);
-  };
-
-  // ─────────────────────────────────────────────────
-  // 7. ACTIVE AD KILLER LOOP (every 5s)
-  //    Only targets elements with explicitly bad class/id names.
-  //    Never removes elements by z-index alone.
-  // ─────────────────────────────────────────────────
-  const adKeywords = [
-    "popcash", "popads", "adsterra", "exoclick",
-    "google_ads", "adsense", "modal-ad", "pop-overlay",
-  ];
-
-  const safeIds = new Set([
-    "player-modal", "iframe-click-shield", "commentModal",
-    "tv-modal", "player-intro-layer", "player-interaction-layer",
-    "crew-ftip", "video-wrap", "searchSuggestions",
-  ]);
+  // --- 7. Optimized Active Ad Killer Loop ---
+  const badKeywords = ["ad-", "sponsor", "promo", "overlay", "banner", "adsense", "google_ads", "popup", "modal-ad"];
+  const safeContainers = ".player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page";
 
   setInterval(() => {
-    document.querySelectorAll("div[id], div[class], iframe:not(#movie-iframe), ins").forEach((el) => {
-      if (safeIds.has(el.id)) return;
-      if (el.closest("#player-modal, .sidebar, .unified-top-bar, .page-content, .main")) return;
+    // Only query specific potentially suspicious elements to scan
+    const elementsToScan = document.querySelectorAll("div, iframe, ins, span, section");
+    const viewportWidth = window.innerWidth;
 
-      const idClass = ((el.id || "") + " " + (el.className || "")).toLowerCase();
-      if (adKeywords.some((k) => idClass.includes(k))) {
+    elementsToScan.forEach((el) => {
+      // 1. Skip if element is clearly part of our safe UI structure
+      if (el.closest(safeContainers)) return;
+
+      const idClass = (el.id + " " + el.className).toLowerCase();
+      const isSuspect = badKeywords.some((k) => idClass.includes(k));
+
+      if (isSuspect) {
         el.remove();
-        log("Killed ad element: " + idClass.substring(0, 60));
+        log("Killed ad element");
+        return; 
+      }
+
+      // 2. Check for invisible fullscreen overlays (expensive check, only run if z-index is high)
+      const elZ = parseInt(el.style.zIndex);
+      if (elZ > 2000 && el.id !== "iframe-shield") {
+        const style = window.getComputedStyle(el);
+        const isInvisible = parseFloat(style.opacity) < 0.1 || style.backgroundColor.includes("rgba(0, 0, 0, 0)");
+        const isLarge = el.offsetWidth > viewportWidth * 0.5;
+
+        if (isInvisible && isLarge) {
+          el.remove();
+          log("Killed invisible click-catcher overlay");
+        }
       }
     });
-  }, 5000);
+  }, 5000); // Throttled to 5 seconds for performance
 
-  // ─────────────────────────────────────────────────
-  // 8. PREVENT NAVIGATION WHILE PLAYER IS ACTIVE
-  // ─────────────────────────────────────────────────
+  // --- 8. One-Click Interaction Shield ---
+  let shieldClicks = 0;
+  window.handleShieldClick = (shield) => {
+    // Immediate deactivation for one-click experience
+    shield.style.display = "none";
+    shieldClicks = 0;
+    log("Shield deactivated. Player accessible.");
+  };
+
+  // --- 9. Prevent Unwanted Redirects ---
   window.addEventListener("beforeunload", (e) => {
     if (window.playerStarted) {
-      log("Blocked navigation during playback.");
+      log("Intercepted redirect attempt while playing");
       e.preventDefault();
-      e.returnValue = "";
-      return "";
+      e.returnValue = "Do you want to stop the movie?";
+      return e.returnValue;
     }
   });
 
-  log("v3.1 Active — Safe Mode.");
+  log("Active & Protected.");
 })();

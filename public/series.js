@@ -34,12 +34,6 @@ window.toggleTheme = () => {
 
 // ── State ──
 let currentSeries = null;
-let currentSourceIndex = 0;
-
-const seriesSources = [
-    (id, s, e) => `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}`,
-    (id, s, e) => `https://vidsrc.me/embed/tv/${id}/${s}/${e}`
-];
 let seriesEpisodes = [];
 let selectedSeason = 1;
 let selectedEpisode = 1;
@@ -439,6 +433,32 @@ function trackWatchTime() {
   }, 60000);
 }
 
+function startPlayback() {
+  if (playerStarted) return;
+  playerStarted = true;
+  const intro = document.getElementById("player-intro-layer");
+  const iframe = document.getElementById("movie-iframe");
+  const spin = document.getElementById("player-spinner");
+  const playSvg = document.getElementById("player-play-svg");
+
+  if (playSvg) {
+    playSvg.style.opacity = "0";
+    setTimeout(() => playSvg.style.display = "none", 400);
+  }
+
+  // Direct reveal
+  if (intro) {
+    intro.style.opacity = "0";
+    setTimeout(() => intro.style.display = "none", 1200);
+  }
+  if (spin) {
+    spin.style.opacity = "0";
+    setTimeout(() => spin.style.display = "none", 1200);
+  }
+  if (iframe) iframe.style.opacity = "1";
+  trackWatchTime();
+}
+
 async function openPlayer(series) {
   const modal = document.getElementById("player-modal");
   const mainContent = document.getElementById("movieDetailsView");
@@ -448,11 +468,7 @@ async function openPlayer(series) {
   if (mainContent) mainContent.style.visibility = "hidden";
 
   currentSeries = series;
-  currentSourceIndex = 0;
   playerStarted = false;
-  
-  const btnLabel = document.querySelector("#player-source-btn span");
-  if (btnLabel) btnLabel.textContent = "SERVER 1";
 
   const intro = document.getElementById("player-intro-layer");
   const inter = document.getElementById("player-interaction-layer");
@@ -471,165 +487,48 @@ async function openPlayer(series) {
     iframe.style.opacity = "0";
     iframe.style.pointerEvents = "none";
     loadPlayerSource(series);
-  }
 
-  // Reset click-shield
-  const clickShield = document.getElementById("iframe-click-shield");
-  if (clickShield) {
-    clickShield.style.display = "none";
-    clickShield.style.pointerEvents = "none";
+    iframe.onload = () => {
+      if (spinner) {
+        spinner.style.opacity = "0";
+        setTimeout(() => spinner.style.display = "none", 400);
+      }
+      if (playSvg) { 
+        playSvg.style.display = "block"; 
+        setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
+      }
+      
+      if (inter) inter.style.pointerEvents = "auto";
+      iframe.style.opacity = "0.001";
+      iframe.style.pointerEvents = "auto";
+
+      const trigger = () => {
+        if (document.activeElement === iframe && !playerStarted) {
+          startPlayback();
+          window.removeEventListener("blur", trigger);
+        }
+      };
+      window.addEventListener("blur", trigger);
+    };
   }
 }
-
-window.startPlayback = () => {
-    if (playerStarted) return;
-    playerStarted = true;
-    window.playerStarted = true;
-
-    const intro = document.getElementById("player-intro-layer");
-    const iframe = document.getElementById("movie-iframe");
-    const spin = document.getElementById("player-spinner");
-    const playSvg = document.getElementById("player-play-svg");
-    const interaction = document.getElementById("player-interaction-layer");
-
-    if (playSvg) {
-        playSvg.style.opacity = "0";
-        setTimeout(() => playSvg.style.display = "none", 400);
-    }
-    if (intro) {
-        intro.style.opacity = "0";
-        setTimeout(() => intro.style.display = "none", 1200);
-    }
-    if (spin) {
-        spin.style.opacity = "0";
-        setTimeout(() => spin.style.display = "none", 1200);
-    }
-
-    // Make iframe visible but block with absorber shield first
-    if (iframe) {
-        iframe.style.opacity = "1";
-        iframe.style.pointerEvents = "none";
-    }
-
-    // Transparent absorber: catches the first tap (ad bait), then removes itself
-    const clickShield = document.getElementById("iframe-click-shield");
-    if (clickShield) {
-        clickShield.style.display = "block";
-        clickShield.style.pointerEvents = "auto";
-        const absorb = (e) => {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            clickShield.style.display = "none";
-            clickShield.style.pointerEvents = "none";
-            if (iframe) iframe.style.pointerEvents = "auto";
-        };
-        clickShield.addEventListener("click", absorb, { once: true });
-        clickShield.addEventListener("touchstart", absorb, { once: true, passive: false });
-    }
-
-    if (interaction) {
-        interaction.style.pointerEvents = "none";
-        interaction.style.display = "none";
-    }
-
-    const nextBtn = document.getElementById("next-source-btn");
-    if (nextBtn) nextBtn.style.display = "flex";
-
-    trackWatchTime();
-};
 
 window.closePlayer = () => {
     if (watchTimer) clearInterval(watchTimer);
     watchTimer = null;
-    window.playerStarted = false;
-
     const modal = document.getElementById("player-modal");
     const mainContent = document.getElementById("movieDetailsView");
     modal.style.display = "none";
     document.body.style.overflow = "auto";
     if (mainContent) mainContent.style.visibility = "visible";
-
-    const iframe = document.getElementById("movie-iframe");
-    if (iframe) { iframe.src = ""; iframe.style.pointerEvents = "none"; iframe.style.opacity = "0"; }
-
-    const interLayer = document.getElementById("player-interaction-layer");
-    if (interLayer) { interLayer.style.pointerEvents = "none"; interLayer.style.display = "none"; }
-
-    const clickShield = document.getElementById("iframe-click-shield");
-    if (clickShield) { clickShield.style.display = "none"; clickShield.style.pointerEvents = "none"; }
-
-    playerStarted = false;
+    document.getElementById("movie-iframe").src = "";
 };
 
 function loadPlayerSource(series) {
     const iframe = document.getElementById("movie-iframe");
     const id = series.imdb_code || series.id;
-    iframe.src = seriesSources[currentSourceIndex](id, selectedSeason, selectedEpisode);
-
-    // Reset iframe onload logic
-    iframe.style.opacity = "0";
-    iframe.onload = () => {
-        const spinner = document.getElementById("player-spinner");
-        const playSvg = document.getElementById("player-play-svg");
-        const interLayer = document.getElementById("player-interaction-layer");
-
-        if (spinner) { spinner.style.opacity = "0"; setTimeout(() => spinner.style.display = "none", 400); }
-
-        if (playSvg) {
-            playSvg.style.display = "block";
-            setTimeout(() => { playSvg.style.opacity = "1"; }, 50);
-        }
-
-        // Iframe loads hidden — can't click yet
-        iframe.style.opacity = "0.001";
-        iframe.style.pointerEvents = "none";
-
-        // Interaction layer on top — tap/click starts playback
-        if (interLayer) {
-            interLayer.style.display = "flex";
-            interLayer.style.pointerEvents = "auto";
-            interLayer.style.zIndex = "100";
-            interLayer.style.cursor = "pointer";
-
-            const triggerPlay = (e) => {
-                if (e) { e.preventDefault(); e.stopPropagation(); }
-                if (!playerStarted) startPlayback();
-            };
-
-            interLayer.onclick = triggerPlay;
-            interLayer.addEventListener('touchstart', triggerPlay, { once: true, passive: false });
-        }
-    };
+    iframe.src = `https://vidsrc.me/embed/tv/${id}/${selectedSeason}/${selectedEpisode}`;
 }
-
-window.nextSource = () => {
-    currentSourceIndex = (currentSourceIndex + 1) % seriesSources.length;
-    
-    const btnLabel = document.querySelector("#player-source-btn span");
-    if (btnLabel) btnLabel.textContent = `SERVER ${currentSourceIndex + 1}`;
-
-    if (currentSeries) {
-        playerStarted = false;
-        window.playerStarted = false;
-        loadPlayerSource(currentSeries);
-        
-        // Reset UI state
-        const iframe = document.getElementById("movie-iframe");
-        const intro = document.getElementById("player-intro-layer");
-        const spin = document.getElementById("player-spinner");
-        const playBtn = document.getElementById("player-play-svg");
-        const interLayer = document.getElementById("player-interaction-layer");
-        
-        if (iframe) { iframe.style.opacity = "0"; iframe.style.pointerEvents = "none"; }
-        if (intro) { intro.style.display = "block"; intro.style.opacity = "1"; }
-        if (spin) { spin.style.display = "block"; spin.style.opacity = "1"; }
-        if (playBtn) playBtn.style.display = "none";
-        if (interLayer) { interLayer.style.display = "flex"; interLayer.style.pointerEvents = "auto"; }
-
-        const recovery = document.getElementById("player-recovery");
-        if (recovery) recovery.remove();
-    }
-};
 
 window.toggleFullscreen = () => {
   const wrap = document.getElementById("video-wrap");
