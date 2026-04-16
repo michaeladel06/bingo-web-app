@@ -68,6 +68,8 @@
           !node.closest(".sidebar") &&
           !node.closest(".player-modal") &&
           !node.closest(".topbar") &&
+          !node.closest(".modal-overlay") &&
+          !node.closest(".notif-dropdown") &&
           node.id !== "crew-ftip"
         ) {
           log("Removed high-z-index injected overlay");
@@ -154,7 +156,7 @@
 
   // --- 7. Optimized Active Ad Killer Loop ---
   const badKeywords = ["ad-", "sponsor", "promo", "overlay", "banner", "adsense", "google_ads", "popup", "modal-ad"];
-  const safeContainers = ".player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page, .comment-modal-overlay, .comment-modal-content";
+  const safeContainers = ".player-modal, .sidebar, .hero, .topbar, .unified-top-bar, .search-results-dropdown, .details-btns, .details-view, .details-header, .movie-card, .movie-grid, .ep-card, .series-modal, .series-controls, .season-select-container, .explore-series, .series-page, .comment-modal-overlay, .comment-modal-content, .modal-overlay, .notif-dropdown";
 
   setInterval(() => {
     // Only query specific potentially suspicious elements to scan
