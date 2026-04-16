@@ -1632,3 +1632,52 @@ html.init-collapsed .nav-item {
 }
 
 .msg-status-icon.seen { color: #3b82f6; } /* Blue for seen */
+
+/* Chat Bubbles */
+.chat-msg-item {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 12px;
+}
+
+.chat-msg-item.msg-me { align-items: flex-end; }
+.chat-msg-item.msg-friend { align-items: flex-start; }
+
+.chat-msg-bubble {
+    max-width: 80%;
+    border-radius: 18px;
+    padding: 12px 16px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    position: relative;
+    word-wrap: break-word;
+    word-break: break-word; /* Fixes long strings like 'aaaaa...' */
+    overflow-wrap: anywhere;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.msg-me .chat-msg-bubble {
+    background: var(--red);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+}
+
+.msg-friend .chat-msg-bubble {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border-bottom-left-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.chat-msg-media {
+    background: rgba(15,15,20,0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.msg-time {
+    font-size: 0.65rem;
+    margin-top: 6px;
+    display: block;
+    opacity: 0.7;
+    text-align: right;
+}

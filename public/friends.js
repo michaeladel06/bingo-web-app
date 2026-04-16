@@ -80,7 +80,6 @@ const FriendsManager = {
     },
 
     async handleSocialChange(newItem, isUpdate = false) {
-        // If it's a new message for current chat, or a seen update, refresh
         await this.loadSocialData();
         this.renderFriendsSidebar();
         this.renderNotifications();
@@ -167,7 +166,6 @@ const FriendsManager = {
         if (this.friends.length === 0) html += `<div style="padding:10px; font-size:0.8rem; color:var(--text-muted); text-align:center;">No friends yet.</div>`;
         else html += this.friends.map(f => {
             const count = this.socialActivity.filter(s => s.sender_id === f.id && s.receiver_id === this.user.id && s.status === 'pending').length;
-            // No online status dot as per request
             return `<div class="friends-user" onclick="viewChat('${f.id}')"><img src="${f.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + f.id}" class="friends-avatar"><span class="friends-user-name">${f.first_name || 'User'}</span>${count > 0 ? `<span class="chat-count-badge">${count}</span>` : ''}</div>`;
         }).join('');
         html += `<button class="nav-item add-friend-nav-item" onclick="openAddFriendModal(); event.stopPropagation();" style="margin-top:12px; border:1px dashed var(--border); background:transparent; justify-content:center; width:calc(100% - 10px); margin-left:5px; border-radius:12px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span class="nav-label" style="margin-left:8px; font-weight:700;">Add Friend</span></button>`;
@@ -222,15 +220,12 @@ const FriendsManager = {
         if (!this.user || !text.trim()) return;
         const msgText = text.trim();
         try {
-            // Optimistic UI update
             const tempId = 'temp-'+Date.now();
             const tempItem = { id: tempId, sender_id: this.user.id, receiver_id: fid, content: msgText, status: 'sending', created_at: new Date().toISOString(), msgType: 'text', sender: this.profile };
             this.socialActivity.unshift(tempItem);
             this.viewChat(fid, true);
-            
             const { error } = await window.supabase.from('messages').insert({ sender_id: this.user.id, receiver_id: fid, content: msgText });
             if (error) throw error;
-            
             await this.loadSocialData();
             this.viewChat(fid, true);
         } catch (e) { console.error("Msg failed:", e); }
@@ -246,23 +241,14 @@ const FriendsManager = {
             modal.style.display = 'flex';
             document.getElementById('chatTitle').textContent = friend.first_name || 'Chat';
             document.getElementById('chatAvatar').src = friend.avatar_url || `https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${friend.id}`;
-            
-            // OPTIMISTICALLY CLEAR COUNTS: Hide them in UI immediately
             const friendEls = document.querySelectorAll('.friends-user');
-            friendEls.forEach(el => {
-                if (el.querySelector('.friends-user-name')?.textContent === friend.first_name) {
-                    const badge = el.querySelector('.chat-count-badge');
-                    if(badge) badge.remove();
-                }
-            });
-
+            friendEls.forEach(el => { if (el.querySelector('.friends-user-name')?.textContent === friend.first_name) { const badge = el.querySelector('.chat-count-badge'); if(badge) badge.remove(); } });
             const unread = this.socialActivity.filter(s => s.sender_id === fid && s.receiver_id === this.user.id && s.status === 'pending');
             if (unread.length > 0) {
                 const sIds = unread.filter(s => s.msgType === 'share').map(s => s.id);
                 const mIds = unread.filter(s => s.msgType === 'text').map(s => s.id);
                 if (sIds.length > 0) window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds).then(()=>{});
                 if (mIds.length > 0) window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds).then(()=>{});
-                // mark as seen locally too
                 this.socialActivity.forEach(s => { if(s.sender_id === fid && s.receiver_id === this.user.id) s.status = 'seen'; });
                 this.renderNotifications();
             }
@@ -273,16 +259,12 @@ const FriendsManager = {
         list.innerHTML = timeline.length === 0 ? `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">Say hi to ${friend.first_name}!</div>` : timeline.map(s => {
             const isMe = s.sender_id === this.user.id;
             const time = new Date(s.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            
-            let statusIcon = '';
-            if (isMe) {
-                if (s.status === 'sending') statusIcon = '...';
-                else if (s.status === 'seen') statusIcon = '✓✓'; // Fast and simple reading signs
-                else statusIcon = '✓';
-            }
+            let statusIcon = ''; if (isMe) { if (s.status === 'sending') statusIcon = '...'; else if (s.status === 'seen') statusIcon = '✓✓'; else statusIcon = '✓'; }
 
-            if (s.msgType === 'share') return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}" style="display:flex; flex-direction:column; align-items:${isMe?'flex-end':'flex-start'}; margin-bottom:15px;"><div class="chat-msg-bubble" style="max-width:85%; background:${isMe?'rgba(255,107,107,0.15)':'rgba(255,255,255,0.05)'}; border:1px solid ${isMe?'rgba(255,107,107,0.3)':'var(--border)'}; border-radius:15px; padding:12px;"><div style="font-size:0.65rem; color:var(--red); font-weight:800; margin-bottom:6px; opacity:0.9;">SHARED ${s.type.toUpperCase()}</div><div style="display:flex; gap:12px;"><img src="${s.image}" style="width:60px; height:90px; border-radius:8px; object-fit:cover;"><div style="flex:1;"><div style="font-weight:700; font-size:0.95rem;">${s.title}</div>${s.message?`<div style="margin-top:6px; font-size:0.85rem; font-style:italic;">"${s.message}"</div>`:''}<button class="btn-primary" style="margin-top:10px; padding:5px 12px; font-size:0.75rem; border-radius:8px;" onclick="window.location.href='${s.type==='tv'?'series.html?id='+s.content_id:'movie.html?id='+s.content_id}'">Watch</button></div></div><div style="font-size:0.6rem; color:var(--text-muted); margin-top:6px; text-align:right;">${time} <span style="font-size:10px; opacity:0.6; margin-left:2px;">${statusIcon}</span></div></div></div>`;
-            return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}" style="display:flex; flex-direction:column; align-items:${isMe?'flex-end':'flex-start'}; margin-bottom: 10px;"><div class="chat-msg-bubble" style="max-width:75%; background:${isMe?'var(--red)':'rgba(255,255,255,0.08)'}; border-radius:15px; padding:10px 15px; color:#fff; font-size:0.92rem; line-height:1.4;">${s.content}<div style="font-size:0.6rem; color:${isMe?'rgba(255,255,255,0.7)':'var(--text-muted)'}; margin-top:4px; text-align:right;">${time} <span style="font-size:10px; opacity:0.6; margin-left:2px;">${statusIcon}</span></div></div></div>`;
+            if (s.msgType === 'share') {
+                return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}"><div class="chat-msg-bubble chat-msg-media"><div style="font-size:0.65rem; color:var(--red); font-weight:800; margin-bottom:6px; opacity:0.9;">SHARED ${s.type.toUpperCase()}</div><div style="display:flex; gap:12px;"><img src="${s.image}" style="width:60px; height:90px; border-radius:8px; object-fit:cover;"><div style="flex:1;"><div style="font-weight:700; font-size:0.95rem;">${s.title}</div>${s.message?`<div style="margin-top:6px; font-size:0.85rem; font-style:italic;">"${s.message}"</div>`:''}<button class="btn-primary" style="margin-top:10px; padding:5px 12px; font-size:0.75rem; border-radius:8px;" onclick="window.location.href='${s.type==='tv'?'series.html?id='+s.content_id:'movie.html?id='+s.content_id}'">Watch</button></div></div><span class="msg-time">${time} <span style="font-size:10px; opacity:0.6; margin-left:2px;">${statusIcon}</span></span></div></div>`;
+            }
+            return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}"><div class="chat-msg-bubble">${s.content}<span class="msg-time">${time} <span style="font-size:10px; opacity:0.6; margin-left:2px;">${statusIcon}</span></span></div></div>`;
         }).join('');
         list.scrollTop = list.scrollHeight;
         
@@ -307,10 +289,7 @@ const FriendsManager = {
 
     async searchUsers(q) { if (!q || q.length < 2 || !this.user) return []; const { data } = await window.supabase.from('profiles').select('*').ilike('first_name', `%${q}%`).neq('id', this.user.id).limit(5); return data || []; },
 
-    getFriendshipStatus(oid) {
-        const f = this.allFriendships.find(f => f.user_id === oid || f.friend_id === oid);
-        if (!f) return null; if (f.status === 'accepted') return 'friend'; return f.user_id === this.user.id ? 'sent' : 'received';
-    },
+    getFriendshipStatus(oid) { const f = this.allFriendships.find(f => f.user_id === oid || f.friend_id === oid); if (!f) return null; if (f.status === 'accepted') return 'friend'; return f.user_id === this.user.id ? 'sent' : 'received'; },
 
     async addFriend(fid) { if (!this.user) return { error: 'Signin needed' }; try { await window.supabase.from('friendships').insert({ user_id: this.user.id, friend_id: fid, status: 'pending' }); await this.refreshData(); return { success: true }; } catch (e) { return { error: e.message }; } },
 
@@ -366,7 +345,7 @@ window.handleClearAllNotifs = async (e) => { if(e) e.stopPropagation(); await Fr
 (function() {
     function init() {
         if (document.getElementById('addFriendModal')) return;
-        const h = `<div class="modal-overlay" id="addFriendModal"><div class="modal-content"><button class="modal-close" onclick="closeAddFriendModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="modal-title">Add Friends</div><div class="modal-subtitle">Find people you know.</div><div class="friend-search-input-wrap"><input type="text" class="friend-search-input" placeholder="Search..." oninput="handleUserSearch(event)"></div><div class="search-results-list" id="friendSearchResults"></div></div></div><div class="modal-overlay" id="chatModal"><div class="modal-content chat-modal-content" style="max-width:450px; height:600px; display:flex; flex-direction:column; background:rgba(15,15,20,0.95); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.5);"><button class="modal-close" onclick="closeChatModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="chat-header" style="display:flex; align-items:center; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);"><img id="chatAvatar" src="" style="width:45px; height:45px; border-radius:50%; border:2px solid var(--red); padding:2px; background:rgba(0,0,0,0.2);"><div><div id="chatTitle" style="font-weight:800; font-size:1.2rem; background:linear-gradient(to right, #fff, #aaa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Chat</div></div></div><div class="chat-messages" id="chatMessages" style="flex:1; overflow-y:auto; padding:20px 5px; display:flex; flex-direction:column; gap:5px;"></div><div class="chat-input-area" style="padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:12px;"><input type="text" placeholder="Type a message..." style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:15px; padding:12px 18px; color:#fff; font-size:0.9rem;"><button class="btn-primary" style="padding:0 18px; border-radius:15px; background:var(--red); border:none; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div></div></div>`;
+        const h = `<div class="modal-overlay" id="addFriendModal"><div class="modal-content"><button class="modal-close" onclick="closeAddFriendModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="modal-title">Add Friends</div><div class="modal-subtitle">Find people you know.</div><div class="friend-search-input-wrap"><input type="text" class="friend-search-input" placeholder="Search..." oninput="handleUserSearch(event)"></div><div class="search-results-list" id="friendSearchResults"></div></div></div><div class="modal-overlay" id="chatModal"><div class="modal-content chat-modal-content" style="max-width:450px; height:600px; display:flex; flex-direction:column; background:rgba(15,15,20,0.95); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.5);"><button class="modal-close" onclick="closeChatModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="chat-header" style="display:flex; align-items:center; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);"><img id="chatAvatar" src="" style="width:45px; height:45px; border-radius:50%; border:2px solid var(--red); padding:2px; background:rgba(0,0,0,0.2);"><div><div id="chatTitle" style="font-weight:800; font-size:1.2rem; background:linear-gradient(to right, #fff, #aaa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Chat</div></div></div><div class="chat-messages" id="chatMessages" style="flex:1; overflow-y:auto; padding:20px 10px; display:flex; flex-direction:column; gap:8px;"></div><div class="chat-input-area" style="padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:12px;"><input type="text" placeholder="Type a message..." style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:15px; padding:12px 18px; color:#fff; font-size:0.9rem;"><button class="btn-primary" style="padding:0 18px; border-radius:15px; background:var(--red); border:none; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', h); if (window.supabase) FriendsManager.init(); else { let a = 0; const c = setInterval(() => { if (++a > 50) clearInterval(c); if (window.supabase) { clearInterval(c); FriendsManager.init(); } }, 100); }
     }
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
