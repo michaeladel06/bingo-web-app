@@ -40,7 +40,6 @@ const FriendsManager = {
             this.renderFriendsSidebar();
             this.setupNotificationsUI();
             this.renderNotifications();
-            console.log("FriendsManager: Initialization complete.");
         } catch (err) {
             console.error("FriendsManager: Init failed:", err);
         }
@@ -49,8 +48,7 @@ const FriendsManager = {
     setupPresenceAndRealtime() {
         console.log("FriendsManager: Setting up Realtime & Presence...");
         
-        // Use a unique channel for this user's social experience
-        const channelId = `social-v2-${this.user.id.substring(0, 8)}`;
+        const channelId = `social-flow-${this.user.id.substring(0, 8)}`;
         this.socialChannel = window.supabase.channel(channelId, {
             config: {
                 presence: { key: this.user.id },
@@ -59,23 +57,30 @@ const FriendsManager = {
         });
 
         this.socialChannel
-            // --- Presence (Online/Offline) ---
+            // --- Presence ---
             .on('presence', { event: 'sync' }, () => {
                 const state = this.socialChannel.presenceState();
                 this.onlineUsers = new Set(Object.keys(state));
                 this.renderFriendsSidebar();
                 if (this.currentChatId) this.updateChatHeaderStatus();
             })
-            // --- Typing Indicator (Broadcast) ---
+            .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+                this.onlineUsers.add(key);
+                this.renderFriendsSidebar();
+            })
+            .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
+                this.onlineUsers.delete(key);
+                this.renderFriendsSidebar();
+            })
+            // --- Typing ---
             .on('broadcast', { event: 'typing' }, (payload) => {
                 if (payload.payload.senderId === this.currentChatId) {
                     this.showTypingIndicator(true);
                 }
             })
-            // --- Realtime DB Changes (Messages/Shares) ---
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => this.handleSocialChange(p.new))
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'shares' }, p => this.handleSocialChange(p.new))
-            // --- Friendship Updates ---
+            // --- Realtime DB (Instant Messages & Status) ---
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => this.handleDBChange(p, 'text'))
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'shares' }, p => this.handleDBChange(p, 'share'))
             .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => {
                 this.refreshData().then(() => this.renderFriendsSidebar());
             })
@@ -85,7 +90,7 @@ const FriendsManager = {
                 }
             });
 
-        // Lifecycle: keep presence alive
+        // Visibility listener
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 this.refreshData().then(() => {
@@ -97,17 +102,34 @@ const FriendsManager = {
         });
     },
 
-    async handleSocialChange(newItem) {
-        setTimeout(async () => {
-            await this.loadSocialData();
+    async handleDBChange(payload, type) {
+        const { eventType, new: newItem, old: oldItem } = payload;
+        
+        if (eventType === 'INSERT') {
+            // Add new message to timeline instantly
+            const exists = this.socialActivity.find(s => s.id === newItem.id);
+            if (!exists) {
+                const enrichedItem = { ...newItem, msgType: type };
+                this.socialActivity.unshift(enrichedItem);
+            }
+        } else if (eventType === 'UPDATE') {
+            // Update seen status instantly
+            const idx = this.socialActivity.findIndex(s => s.id === newItem.id);
+            if (idx !== -1) {
+                this.socialActivity[idx] = { ...this.socialActivity[idx], ...newItem };
+            }
+        }
+
+        // Debounced UI update to prevent flicker on rapid messages
+        if (this.dbChangeTimeout) clearTimeout(this.dbChangeTimeout);
+        this.dbChangeTimeout = setTimeout(() => {
             this.renderFriendsSidebar();
             this.renderNotifications();
-            
-            if (this.currentChatId && (newItem.sender_id === this.currentChatId || newItem.receiver_id === this.currentChatId)) {
-                this.showTypingIndicator(false); // New message arrived, stop typing indicator
+            if (this.currentChatId && (newItem?.sender_id === this.currentChatId || newItem?.receiver_id === this.currentChatId || oldItem?.sender_id === this.currentChatId)) {
+                this.showTypingIndicator(false); 
                 this.viewChat(this.currentChatId, true);
             }
-        }, 200);
+        }, 50);
     },
 
     showTypingIndicator(show) {
@@ -124,9 +146,7 @@ const FriendsManager = {
                 list.appendChild(indicator);
                 list.scrollTop = list.scrollHeight;
             }
-            // Clear existing timeout
             if (this.typingTimeouts[this.currentChatId]) clearTimeout(this.typingTimeouts[this.currentChatId]);
-            // Auto hide after 3 seconds if no more typing events
             this.typingTimeouts[this.currentChatId] = setTimeout(() => this.showTypingIndicator(false), 3000);
         } else {
             if (indicator) indicator.remove();
@@ -135,11 +155,7 @@ const FriendsManager = {
 
     notifyTyping() {
         if (!this.socialChannel || !this.currentChatId) return;
-        this.socialChannel.send({
-            type: 'broadcast',
-            event: 'typing',
-            payload: { senderId: this.user.id }
-        });
+        this.socialChannel.send({ type: 'broadcast', event: 'typing', payload: { senderId: this.user.id } });
     },
 
     loadFromCache() {
@@ -154,12 +170,7 @@ const FriendsManager = {
     },
 
     async refreshData() {
-        await Promise.all([
-            this.loadFriends(),
-            this.loadRequests(),
-            this.loadSocialData(),
-            this.loadAllFriendships()
-        ]);
+        await Promise.all([this.loadFriends(), this.loadRequests(), this.loadSocialData(), this.loadAllFriendships()]);
         localStorage.setItem(`bingo_friends_${this.user.id}`, JSON.stringify(this.friends));
         localStorage.setItem(`bingo_social_${this.user.id}`, JSON.stringify(this.socialActivity));
     },
@@ -205,7 +216,9 @@ const FriendsManager = {
         else html += this.friends.map(f => {
             const count = this.socialActivity.filter(s => s.sender_id === f.id && s.receiver_id === this.user.id && s.status === 'pending').length;
             const isOnline = this.onlineUsers.has(f.id);
-            return `<div class="friends-user" onclick="viewChat('${f.id}')"><img src="${f.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + f.id}" class="friends-avatar"><span class="friends-user-name">${f.first_name || 'User'}</span>${count > 0 ? `<span class="chat-count-badge">${count}</span>` : `<span class="status-dot ${isOnline ? 'online' : ''}"></span>`}</div>`;
+            // Hide badge if this is the person we are currently chatting with
+            const showBadge = count > 0 && this.currentChatId !== f.id;
+            return `<div class="friends-user" onclick="viewChat('${f.id}')"><img src="${f.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + f.id}" class="friends-avatar"><span class="friends-user-name">${f.first_name || 'User'}</span>${showBadge ? `<span class="chat-count-badge">${count}</span>` : `<span class="status-dot ${isOnline ? 'online' : ''}"></span>`}</div>`;
         }).join('');
         html += `<button class="nav-item add-friend-nav-item" onclick="openAddFriendModal(); event.stopPropagation();" style="margin-top:12px; border:1px dashed var(--border); background:transparent; justify-content:center; width:calc(100% - 10px); margin-left:5px; border-radius:12px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span class="nav-label" style="margin-left:8px; font-weight:700;">Add Friend</span></button>`;
         list.innerHTML = html;
@@ -224,7 +237,6 @@ const FriendsManager = {
         btn.parentNode.insertBefore(wrap, btn); wrap.appendChild(btn); wrap.appendChild(drop);
         btn.onclick = (e) => { e.stopPropagation(); drop.classList.toggle('active'); };
         document.addEventListener('click', () => drop.classList.remove('active'));
-        drop.onclick = (e) => e.stopPropagation();
     },
 
     renderNotifications() {
@@ -236,10 +248,7 @@ const FriendsManager = {
         else {
             if (dot) dot.classList.add('active'); if (clear) clear.style.display = pend.length > 0 ? 'block' : 'none';
             let h = '';
-            h += this.pendingRequests.map(req => {
-                const s = req.profiles;
-                return `<div class="notif-item"><img src="${s.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + s.id}" class="notif-avatar"><div class="notif-info"><div class="notif-text"><strong>${s.first_name || 'Someone'}</strong> sent you a friend request.</div><div class="notif-actions"><button class="notif-btn-mini notif-btn-accept" onclick="handleAcceptFriend('${req.id}')">Accept</button><button class="notif-btn-mini notif-btn-deny" onclick="handleDenyFriend('${req.id}')">Decline</button></div></div></div>`;
-            }).join('');
+            h += this.pendingRequests.map(req => `<div class="notif-item"><img src="${req.profiles.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + req.profiles.id}" class="notif-avatar"><div class="notif-info"><div class="notif-text"><strong>${req.profiles.first_name || 'Someone'}</strong> sent you a friend request.</div><div class="notif-actions"><button class="notif-btn-mini notif-btn-accept" onclick="handleAcceptFriend('${req.id}')">Accept</button><button class="notif-btn-mini notif-btn-deny" onclick="handleDenyFriend('${req.id}')">Decline</button></div></div></div>`).join('');
             const fb = {}; pend.forEach(a => { if(!fb[a.sender_id]) fb[a.sender_id] = {count:0, sender:a.sender}; fb[a.sender_id].count++; });
             h += Object.values(fb).map(f => `<div class="notif-item" onclick="viewChat('${f.sender.id}')" style="cursor:pointer;"><img src="${f.sender.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + f.sender.id}" class="notif-avatar"><div class="notif-info"><div class="notif-text"><strong>${f.sender.first_name || 'Someone'}</strong> sent you ${f.count} new message${f.count > 1 ? 's' : ''}.</div><div style="font-size:0.7rem; color:var(--red); margin-top:4px; font-weight:700;">Open Chat</div></div></div>`).join('');
             list.innerHTML = h;
@@ -247,29 +256,21 @@ const FriendsManager = {
     },
 
     updateChatHeaderStatus() {
-        const statusEl = document.getElementById('chatOnlineStatus');
-        if (!statusEl) return;
+        const statusEl = document.getElementById('chatOnlineStatus'); if (!statusEl) return;
         const isOnline = this.onlineUsers.has(this.currentChatId);
-        statusEl.innerHTML = isOnline ? 
-            `<span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%;"></span>Online` : 
-            `<span style="width: 8px; height: 8px; background: #666; border-radius: 50%;"></span>Offline`;
+        statusEl.innerHTML = isOnline ? `<span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%;"></span>Online` : `<span style="width: 8px; height: 8px; background: #666; border-radius: 50%;"></span>Offline`;
     },
 
     async sendMessage(fid, text) {
         if (!this.user || !text.trim()) return;
         const msgText = text.trim();
         try {
-            // Optimistic UI update
             const tempId = 'temp-'+Date.now();
             const tempItem = { id: tempId, sender_id: this.user.id, receiver_id: fid, content: msgText, status: 'sending', created_at: new Date().toISOString(), msgType: 'text', sender: this.profile };
             this.socialActivity.unshift(tempItem);
             this.viewChat(fid, true);
-            
             const { error } = await window.supabase.from('messages').insert({ sender_id: this.user.id, receiver_id: fid, content: msgText });
             if (error) throw error;
-            
-            await this.loadSocialData();
-            this.viewChat(fid, true);
         } catch (e) { console.error("Msg failed:", e); }
     },
 
@@ -285,13 +286,18 @@ const FriendsManager = {
             document.getElementById('chatAvatar').src = friend.avatar_url || `https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${friend.id}`;
             this.updateChatHeaderStatus();
             
+            // OPTIMISTIC: Hide badge immediately
+            this.renderFriendsSidebar();
+
             const unread = this.socialActivity.filter(s => s.sender_id === fid && s.receiver_id === this.user.id && s.status === 'pending');
             if (unread.length > 0) {
+                // Optimistically update local seen state
+                unread.forEach(u => u.status = 'seen');
+                this.renderNotifications();
                 const sIds = unread.filter(s => s.msgType === 'share').map(s => s.id);
                 const mIds = unread.filter(s => s.msgType === 'text').map(s => s.id);
-                if (sIds.length > 0) await window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds);
-                if (mIds.length > 0) await window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds);
-                await this.refreshData(); this.renderNotifications(); this.renderFriendsSidebar();
+                if (sIds.length > 0) window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds).then(()=>{});
+                if (mIds.length > 0) window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds).then(()=>{});
             }
         }
 
@@ -300,14 +306,12 @@ const FriendsManager = {
         list.innerHTML = timeline.length === 0 ? `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">Say hi to ${friend.first_name}!</div>` : timeline.map(s => {
             const isMe = s.sender_id === this.user.id;
             const time = new Date(s.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            
             let statusIcon = '';
             if (isMe) {
                 if (s.status === 'sending') statusIcon = '<span class="msg-status-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>';
                 else if (s.status === 'seen') statusIcon = '<span class="msg-status-icon seen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/><polyline points="14 6 7 13 4 10"/></svg></span>';
                 else statusIcon = '<span class="msg-status-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><polyline points="20 6 9 17 4 12"/></svg></span>';
             }
-
             if (s.msgType === 'share') return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}" style="display:flex; flex-direction:column; align-items:${isMe?'flex-end':'flex-start'}; margin-bottom:15px;"><div class="chat-msg-bubble" style="max-width:85%; background:${isMe?'rgba(255,107,107,0.15)':'rgba(255,255,255,0.05)'}; border:1px solid ${isMe?'rgba(255,107,107,0.3)':'var(--border)'}; border-radius:15px; padding:12px;"><div style="font-size:0.65rem; color:var(--red); font-weight:800; margin-bottom:6px; opacity:0.9;">SHARED ${s.type.toUpperCase()}</div><div style="display:flex; gap:12px;"><img src="${s.image}" style="width:60px; height:90px; border-radius:8px; object-fit:cover;"><div style="flex:1;"><div style="font-weight:700; font-size:0.95rem;">${s.title}</div>${s.message?`<div style="margin-top:6px; font-size:0.85rem; font-style:italic;">"${s.message}"</div>`:''}<button class="btn-primary" style="margin-top:10px; padding:5px 12px; font-size:0.75rem; border-radius:8px;" onclick="window.location.href='${s.type==='tv'?'series.html?id='+s.content_id:'movie.html?id='+s.content_id}'">Watch</button></div></div><div style="font-size:0.6rem; color:var(--text-muted); margin-top:6px; text-align:right;">${time} ${statusIcon}</div></div></div>`;
             return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}" style="display:flex; flex-direction:column; align-items:${isMe?'flex-end':'flex-start'}; margin-bottom: 10px;"><div class="chat-msg-bubble" style="max-width:75%; background:${isMe?'var(--red)':'rgba(255,255,255,0.08)'}; border-radius:15px; padding:10px 15px; color:#fff; font-size:0.92rem; line-height:1.4;">${s.content}<div style="font-size:0.6rem; color:${isMe?'rgba(255,255,255,0.7)':'var(--text-muted)'}; margin-top:4px; text-align:right;">${time} ${statusIcon}</div></div></div>`;
         }).join('');
@@ -324,11 +328,12 @@ const FriendsManager = {
     async clearAllNotifications() {
         try {
             const pend = this.socialActivity.filter(s=>s.receiver_id===this.user.id && s.status==='pending');
+            pend.forEach(u => u.status = 'seen');
+            this.renderNotifications(); this.renderFriendsSidebar();
             const sIds = pend.filter(s=>s.msgType==='share').map(s=>s.id);
             const mIds = pend.filter(s=>s.msgType==='text').map(s=>s.id);
             if (sIds.length > 0) await window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds);
             if (mIds.length > 0) await window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds);
-            await this.refreshData(); this.renderNotifications(); this.renderFriendsSidebar();
         } catch (e) {}
     },
 
@@ -344,7 +349,7 @@ const FriendsManager = {
     async respondToRequest(rid, acc) { try { if (acc) await window.supabase.from('friendships').update({ status: 'accepted' }).eq('id', rid); else await window.supabase.from('friendships').delete().eq('id', rid); await this.refreshData(); this.renderFriendsSidebar(); this.renderNotifications(); return true; } catch (e) { return false; } }
 };
 
-// Global Helpers
+// Global Helpers (remain unchanged)
 window.openAddFriendModal = () => { const m = document.getElementById('addFriendModal'); if (m) { m.style.display = 'flex'; m.querySelector('.friend-search-input')?.focus(); }};
 window.closeAddFriendModal = () => { const m = document.getElementById('addFriendModal'); if (m) m.style.display = 'none'; };
 window.openShareModal = () => {
@@ -355,18 +360,17 @@ window.openShareModal = () => {
     modal.style.display = 'flex';
 };
 window.closeShareModal = () => { const m = document.getElementById('shareMediaModal'); if (m) m.style.display = 'none'; };
-window.closeChatModal = () => { const m = document.getElementById('chatModal'); if (m) { m.style.display = 'none'; FriendsManager.currentChatId = null; } };
+window.closeChatModal = () => { const m = document.getElementById('chatModal'); if (m) { m.style.display = 'none'; FriendsManager.currentChatId = null; FriendsManager.renderFriendsSidebar(); } };
 window.handleShareToFriend = async (fid) => {
     const med = window.currentMovie || window.currentSeries; if (!med) return;
     const msg = document.getElementById('shareMessage')?.value || '';
-    const items = document.querySelectorAll('.share-friend-item'); items.forEach(it => it.style.pointerEvents = 'none');
     const { success, error } = await FriendsManager.shareMedia(fid, med, msg);
     if (success) { alert("Invitation sent!"); closeShareModal(); if (document.getElementById('shareMessage')) document.getElementById('shareMessage').value = ''; }
-    else { alert("Failed: " + error); items.forEach(it => it.style.pointerEvents = 'auto'); }
 };
+window.viewChat = (fid) => { FriendsManager.viewChat(fid); };
+window.handleClearAllNotifs = async (e) => { if(e) e.stopPropagation(); await FriendsManager.clearAllNotifications(); };
 window.handleUserSearch = async (e) => {
     const q = e.target.value; const res = document.getElementById('friendSearchResults'); if (!res || q.length < 2) { if(res) res.innerHTML=''; return; }
-    res.innerHTML = '<div style="padding:10px; text-align:center; color:var(--text-dim);">Searching...</div>';
     const users = await FriendsManager.searchUsers(q); if (users.length === 0) { res.innerHTML = '<div style="padding:10px; text-align:center; color:var(--text-dim);">No users found.</div>'; return; }
     res.innerHTML = users.map(user => {
         const s = FriendsManager.getFriendshipStatus(user.id);
@@ -377,23 +381,16 @@ window.handleUserSearch = async (e) => {
         return `<div class="user-result-item"><img src="${user.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + user.id}" class="result-avatar"><div class="result-info"><div class="result-name">${user.first_name || 'User'}</div></div>${bh}</div>`;
     }).join('');
 };
-window.handleAddFriend = async (id) => {
-    const b = document.getElementById(`btn-add-${id}`); if (b) { b.innerText = 'Requesting...'; b.disabled = true; }
-    const { success, error } = await FriendsManager.addFriend(id);
-    if (success && b) { b.innerText = 'Sent'; b.style.background = '#10b981'; setTimeout(() => closeAddFriendModal(), 1200); }
-    else if(b) { b.innerText = 'Add'; b.disabled = false; alert(error || "Failed."); }
-};
+window.handleAddFriend = async (id) => { const { success } = await FriendsManager.addFriend(id); if (success) { const b = document.getElementById(`btn-add-${id}`); if(b) { b.innerText = 'Sent'; b.style.background = '#10b981'; } setTimeout(() => closeAddFriendModal(), 1200); } };
 window.handleAcceptFriend = async (id) => { await FriendsManager.respondToRequest(id, true); };
 window.handleDenyFriend = async (id) => { await FriendsManager.respondToRequest(id, false); };
 window.openNotifications = () => { document.querySelector('.notif-btn')?.click(); closeAddFriendModal(); };
-window.viewChat = (fid) => { FriendsManager.viewChat(fid); };
-window.handleClearAllNotifs = async (e) => { if(e) e.stopPropagation(); await FriendsManager.clearAllNotifications(); };
 
 // Auto Init
 (function() {
     function init() {
         if (document.getElementById('addFriendModal')) return;
-        const h = `<div class="modal-overlay" id="addFriendModal"><div class="modal-content"><button class="modal-close" onclick="closeAddFriendModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="modal-title">Add Friends</div><div class="modal-subtitle">Find people you know.</div><div class="friend-search-input-wrap"><input type="text" class="friend-search-input" placeholder="Search..." oninput="handleUserSearch(event)"></div><div class="search-results-list" id="friendSearchResults"></div></div></div><div class="modal-overlay" id="chatModal"><div class="modal-content chat-modal-content" style="max-width:450px; height:600px; display:flex; flex-direction:column; background:rgba(15,15,20,0.95); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.5);"><button class="modal-close" onclick="closeChatModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="chat-header" style="display:flex; align-items:center; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);"><img id="chatAvatar" src="" style="width:45px; height:45px; border-radius:50%; border:2px solid var(--red); padding:2px; background:rgba(0,0,0,0.2);"><div><div id="chatTitle" style="font-weight:800; font-size:1.2rem; background:linear-gradient(to right, #fff, #aaa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Chat</div><div id="chatOnlineStatus" style="font-size:0.75rem; color:var(--text-muted); display:flex; align-items:center; gap:5px;"></div></div></div><div class="chat-messages" id="chatMessages" style="flex:1; overflow-y:auto; padding:20px 5px; display:flex; flex-direction:column; gap:5px;"></div><div class="chat-input-area" style="padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:12px;"><input type="text" placeholder="Type a message..." style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:15px; padding:12px 18px; color:#fff; font-size:0.9rem;"><button class="btn-primary" style="padding:0 18px; border-radius:15px; background:var(--red); border:none; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div></div></div>`;
+        const h = `<div class="modal-overlay" id="addFriendModal"><div class="modal-content"><button class="modal-close" onclick="closeAddFriendModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="modal-title">Add Friends</div><div class="modal-subtitle">Find people you know.</div><div class="friend-search-input-wrap"><input type="text" class="friend-search-input" placeholder="Search..." oninput="handleUserSearch(event)"></div><div class="search-results-list" id="friendSearchResults"></div></div></div><div class="modal-overlay" id="chatModal"><div class="modal-content chat-modal-content" style="max-width:450px; height:600px; display:flex; flex-direction:column; background:rgba(15,15,20,0.95); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.5); font-family: 'Inter', sans-serif;"><button class="modal-close" onclick="closeChatModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="chat-header" style="display:flex; align-items:center; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);"><img id="chatAvatar" src="" style="width:45px; height:45px; border-radius:50%; border:2px solid var(--red); padding:2px; background:rgba(0,0,0,0.2);"><div><div id="chatTitle" style="font-weight:800; font-size:1.2rem; background:linear-gradient(to right, #fff, #aaa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Chat</div><div id="chatOnlineStatus" style="font-size:0.75rem; color:var(--text-muted); display:flex; align-items:center; gap:5px;"></div></div></div><div class="chat-messages" id="chatMessages" style="flex:1; overflow-y:auto; padding:20px 5px; display:flex; flex-direction:column; gap:5px;"></div><div class="chat-input-area" style="padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:12px;"><input type="text" placeholder="Type a message..." style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:15px; padding:12px 18px; color:#fff; font-size:0.9rem;"><button class="btn-primary" style="padding:0 18px; border-radius:15px; background:var(--red); border:none; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', h); if (window.supabase) FriendsManager.init(); else { let a = 0; const c = setInterval(() => { if (++a > 50) clearInterval(c); if (window.supabase) { clearInterval(c); FriendsManager.init(); } }, 100); }
     }
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
