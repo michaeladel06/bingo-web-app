@@ -287,14 +287,48 @@ const FriendsManager = {
 
     async clearAllNotifications() {
         try {
-            const pend = this.socialActivity.filter(s=>s.receiver_id===this.user.id && s.status==='pending');
-            const sIds = pend.filter(s=>s.msgType==='share').map(s=>s.id);
-            const mIds = pend.filter(s=>s.msgType==='text').map(s=>s.id);
-            if (sIds.length > 0) await window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds);
-            if (mIds.length > 0) await window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds);
-            await this.refreshData(); this.renderNotifications(); this.renderFriendsSidebar();
-            this.showToast("All clear!");
-        } catch (e) {}
+            console.log("FriendsManager: Clearing all notifications...");
+            const pend = this.socialActivity.filter(s => s.receiver_id === this.user.id && s.status === 'pending');
+            const sIds = pend.filter(s => s.msgType === 'share').map(s => s.id);
+            const mIds = pend.filter(s => s.msgType === 'text').map(s => s.id);
+            
+            if (sIds.length > 0) {
+                const { error } = await window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds);
+                if (error) throw error;
+            }
+            if (mIds.length > 0) {
+                const { error } = await window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds);
+                if (error) throw error;
+            }
+            
+            await this.refreshData();
+            this.renderNotifications();
+            this.renderFriendsSidebar();
+            this.showToast("All notifications cleared!");
+        } catch (e) {
+            console.error("FriendsManager: Failed to clear notifications:", e);
+            this.showToast("Failed to clear notifications", "error");
+        }
+    },
+
+    async clearChat(fid) {
+        if (!confirm("Clear this entire conversation? This action is permanent.")) return;
+        try {
+            // Delete messages and shares between these two users
+            await Promise.all([
+                window.supabase.from('messages').delete().match({ sender_id: this.user.id, receiver_id: fid }),
+                window.supabase.from('messages').delete().match({ sender_id: fid, receiver_id: this.user.id }),
+                window.supabase.from('shares').delete().match({ sender_id: this.user.id, receiver_id: fid }),
+                window.supabase.from('shares').delete().match({ sender_id: fid, receiver_id: this.user.id })
+            ]);
+
+            await this.refreshData();
+            this.viewChat(fid, true);
+            this.showToast("Conversation cleared");
+        } catch (e) {
+            console.error(e);
+            this.showToast("Failed to clear chat", 'error');
+        }
     },
 
     async searchUsers(q) { if (!q || q.length < 2 || !this.user) return []; const { data } = await window.supabase.from('profiles').select('*').ilike('first_name', `%${q}%`).neq('id', this.user.id).limit(5); return data || []; },
@@ -350,12 +384,13 @@ window.handleDenyFriend = async (id) => { await FriendsManager.respondToRequest(
 window.openNotifications = () => { document.querySelector('.notif-btn')?.click(); closeAddFriendModal(); };
 window.viewChat = (fid) => { FriendsManager.viewChat(fid); };
 window.handleClearAllNotifs = async (e) => { if(e) e.stopPropagation(); await FriendsManager.clearAllNotifications(); };
+window.handleClearChat = async () => { if(FriendsManager.currentChatId) await FriendsManager.clearChat(FriendsManager.currentChatId); };
 
 // Auto Init
 (function() {
     function init() {
         if (document.getElementById('addFriendModal')) return;
-        const h = `<div class="modal-overlay" id="addFriendModal"><div class="modal-content"><button class="modal-close" onclick="closeAddFriendModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="modal-title">Add Friends</div><div class="modal-subtitle">Find people you know.</div><div class="friend-search-input-wrap"><input type="text" class="friend-search-input" placeholder="Search..." oninput="handleUserSearch(event)"></div><div class="search-results-list" id="friendSearchResults"></div></div></div><div class="modal-overlay" id="chatModal"><div class="modal-content chat-modal-content" style="max-width:450px; height:600px; display:flex; flex-direction:column; background:rgba(15,15,20,0.95); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.5);"><button class="modal-close" onclick="closeChatModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="chat-header" style="display:flex; align-items:center; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);"><img id="chatAvatar" src="" style="width:45px; height:45px; border-radius:50%; border:2px solid var(--red); padding:2px; background:rgba(0,0,0,0.2);"><div><div id="chatTitle" style="font-weight:800; font-size:1.2rem; background:linear-gradient(to right, #fff, #aaa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Chat</div></div></div><div class="chat-messages" id="chatMessages" style="flex:1; overflow-y:auto; padding:20px 10px; display:flex; flex-direction:column; gap:8px;"></div><div class="chat-input-area" style="padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:12px;"><input type="text" placeholder="Type a message..." style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:15px; padding:12px 18px; color:#fff; font-size:0.9rem;"><button class="btn-primary" style="padding:0 18px; border-radius:15px; background:var(--red); border:none; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div></div></div>`;
+        const h = `<div class="modal-overlay" id="addFriendModal"><div class="modal-content"><button class="modal-close" onclick="closeAddFriendModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="modal-title">Add Friends</div><div class="modal-subtitle">Find people you know.</div><div class="friend-search-input-wrap"><input type="text" class="friend-search-input" placeholder="Search..." oninput="handleUserSearch(event)"></div><div class="search-results-list" id="friendSearchResults"></div></div></div><div class="modal-overlay" id="chatModal"><div class="modal-content chat-modal-content" style="max-width:450px; height:600px; display:flex; flex-direction:column; background:rgba(15,15,20,0.95); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.5);"><button class="modal-close" onclick="closeChatModal()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="chat-header" style="display:flex; align-items:center; justify-content:space-between; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);"><div style="display:flex; align-items:center; gap:15px;"><img id="chatAvatar" src="" style="width:45px; height:45px; border-radius:50%; border:2px solid var(--red); padding:2px; background:rgba(0,0,0,0.2);"><div><div id="chatTitle" style="font-weight:800; font-size:1.2rem; background:linear-gradient(to right, #fff, #aaa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Chat</div></div></div><button class="notif-clear-all" onclick="handleClearChat()" style="background:rgba(255,0,0,0.1); border-color:rgba(255,0,0,0.2); color:var(--red);">Clear Chat</button></div><div class="chat-messages" id="chatMessages" style="flex:1; overflow-y:auto; padding:20px 10px; display:flex; flex-direction:column; gap:8px;"></div><div class="chat-input-area" style="padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:12px;"><input type="text" placeholder="Type a message..." style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:15px; padding:12px 18px; color:#fff; font-size:0.9rem;"><button class="btn-primary" style="padding:0 18px; border-radius:15px; background:var(--red); border:none; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', h); if (window.supabase) FriendsManager.init(); else { let a = 0; const c = setInterval(() => { if (++a > 50) clearInterval(c); if (window.supabase) { clearInterval(c); FriendsManager.init(); } }, 100); }
     }
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
