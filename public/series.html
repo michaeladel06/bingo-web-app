@@ -251,6 +251,13 @@
                                     <polyline points="20 6 9 17 4 12"></polyline>
                                 </svg>
                             </button>
+
+                            <button class="btn-share-icon" title="Share with Friends" onclick="openShareModal()">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -389,7 +396,21 @@
     <script src="supabase-config.js"></script>
     <script src="api-client.js"></script>
     <script src="adshield.js"></script>
+    <div class="modal-overlay" id="shareMediaModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeShareModal()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="modal-title">Share Series</div>
+            <div class="modal-subtitle">Choose a friend to invite to watch this with you.</div>
+            <div class="friend-list-to-share" id="friendShareList" style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px;">
+                <!-- Friends loaded here -->
+            </div>
+        </div>
+    </div>
+
     <script src="friends.js"></script>
+
     <script src="series.js"></script>
 
 </body>

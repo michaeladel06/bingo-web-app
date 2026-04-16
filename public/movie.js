@@ -98,6 +98,7 @@ async function init() {
     const m = await safeFetch(`details?id=${movieId}`);
     if (!m) return;
     currentMovie = m;
+    currentMovie.type = 'movie'; // Ensure type is set for sharing
 
     document.title = `${m.title} | Bingo`;
 

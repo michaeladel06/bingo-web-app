@@ -1449,3 +1449,97 @@ html.init-collapsed .nav-item {
     display: block;
 }
 
+/* Sharing Modal & Items */
+.share-friend-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: .2s;
+    border: 1px solid transparent;
+}
+
+.share-friend-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--border);
+}
+
+.share-friend-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.share-friend-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.btn-share-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.btn-share-icon:hover {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+    transform: translateY(-2px);
+}
+
+.notif-item-share {
+    flex-direction: column;
+    gap: 10px;
+}
+
+.notif-share-content {
+    display: flex;
+    gap: 10px;
+    background: rgba(0,0,0,0.2);
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    width: 100%;
+}
+
+.notif-share-poster {
+    width: 50px;
+    height: 75px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.notif-share-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.notif-share-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.notif-share-type {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+

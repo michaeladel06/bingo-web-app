@@ -3,8 +3,9 @@
  * Handles:
  * - Fetching/displaying friends in sidebar
  * - Searching/Adding friends (Friend Requests)
- * - Notifications for pending requests
+ * - Notifications for pending requests and movie shares
  * - Updating profile photo
+ * - Media sharing between friends
  */
 
 const FriendsManager = {
@@ -12,6 +13,7 @@ const FriendsManager = {
     profile: null,
     friends: [],
     pendingRequests: [],
+    pendingShares: [],
     allFriendships: [], // local cache of all relationships for the current user
 
     async init() {
@@ -59,8 +61,14 @@ const FriendsManager = {
             const cachedReqs = localStorage.getItem(`bingo_requests_${this.user.id}`);
             if (cachedReqs) {
                 this.pendingRequests = JSON.parse(cachedReqs);
-                this.renderNotifications();
             }
+            
+            const cachedShares = localStorage.getItem(`bingo_shares_${this.user.id}`);
+            if (cachedShares) {
+                this.pendingShares = JSON.parse(cachedShares);
+            }
+            
+            this.renderNotifications();
         } catch (e) {
             console.warn("Cache load failed:", e);
         }
@@ -70,11 +78,13 @@ const FriendsManager = {
         await Promise.all([
             this.loadFriends(),
             this.loadRequests(),
+            this.loadShares(),
             this.loadAllFriendships()
         ]);
         // Update caches
         localStorage.setItem(`bingo_friends_${this.user.id}`, JSON.stringify(this.friends));
         localStorage.setItem(`bingo_requests_${this.user.id}`, JSON.stringify(this.pendingRequests));
+        localStorage.setItem(`bingo_shares_${this.user.id}`, JSON.stringify(this.pendingShares));
     },
 
     async loadProfile() {
@@ -97,12 +107,10 @@ const FriendsManager = {
     },
 
     async loadAllFriendships() {
-        // Fetch ALL relationships involving me to know who is a friend, pending, etc.
         const { data } = await window.supabase
             .from('friendships')
             .select('*')
             .or(`user_id.eq.${this.user.id},friend_id.eq.${this.user.id}`);
-        
         if (data) this.allFriendships = data;
     },
 
@@ -128,8 +136,17 @@ const FriendsManager = {
             .select(`id, user_id, friend_id, status, profiles!friendships_user_id_fkey(*)`)
             .eq('friend_id', this.user.id)
             .eq('status', 'pending');
-
         if (data) this.pendingRequests = data;
+    },
+
+    async loadShares() {
+        const { data } = await window.supabase
+            .from('shares')
+            .select(`*, profiles:sender_id(*)`)
+            .eq('receiver_id', this.user.id)
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false });
+        if (data) this.pendingShares = data;
     },
 
     updateUserUI() {
@@ -194,12 +211,17 @@ const FriendsManager = {
         const dot = document.querySelector('.notif-dot');
         if (!list) return;
 
-        if (this.pendingRequests.length === 0) {
+        const total = this.pendingRequests.length + this.pendingShares.length;
+
+        if (total === 0) {
             list.innerHTML = '<div class="notif-empty">No new notifications</div>';
             if (dot) dot.classList.remove('active');
         } else {
             if (dot) dot.classList.add('active');
-            list.innerHTML = this.pendingRequests.map(req => {
+            let html = '';
+            
+            // Friend Requests
+            html += this.pendingRequests.map(req => {
                 const sender = req.profiles;
                 if (!sender) return '';
                 return `
@@ -215,6 +237,51 @@ const FriendsManager = {
                     </div>
                 `;
             }).join('');
+
+            // Media Shares
+            html += this.pendingShares.map(share => {
+                const sender = share.profiles;
+                if (!sender) return '';
+                const url = share.type === 'tv' ? `series.html?id=${share.content_id}` : `movie.html?id=${share.content_id}`;
+                return `
+                    <div class="notif-item notif-item-share">
+                        <div style="display: flex; gap: 10px; width: 100%;">
+                            <img src="${sender.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + sender.id}" class="notif-avatar">
+                            <div class="notif-info">
+                                <div class="notif-text"><strong>${sender.first_name || 'Someone'}</strong> wants to watch this with you:</div>
+                            </div>
+                        </div>
+                        <div class="notif-share-content" onclick="window.location.href='${url}'">
+                            <img src="${share.image}" class="notif-share-poster">
+                            <div class="notif-share-info">
+                                <div class="notif-share-title">${share.title}</div>
+                                <div class="notif-share-type">${share.type === 'tv' ? 'Series' : 'Movie'}</div>
+                                <button class="notif-btn-mini" style="margin-top: 5px; width: fit-content;">Watch Now</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            list.innerHTML = html;
+        }
+    },
+
+    async shareMedia(friendId, media) {
+        if (!this.user) return { error: 'Please sign in.' };
+        try {
+            const { error } = await window.supabase.from('shares').insert({
+                sender_id: this.user.id,
+                receiver_id: friendId,
+                content_id: media.id.toString(),
+                title: media.title,
+                image: media.image,
+                type: media.type === 'series' ? 'tv' : 'movie'
+            });
+            if (error) throw error;
+            return { success: true };
+        } catch (err) {
+            return { error: err.message || err };
         }
     },
 
@@ -277,6 +344,54 @@ window.openAddFriendModal = () => {
 window.closeAddFriendModal = () => {
     const modal = document.getElementById('addFriendModal');
     if (modal) modal.style.display = 'none';
+};
+
+window.openShareModal = () => {
+    const modal = document.getElementById('shareMediaModal');
+    if (!modal) return;
+    
+    const list = document.getElementById('friendShareList');
+    if (!list) return;
+
+    if (FriendsManager.friends.length === 0) {
+        list.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-dim); font-size: 0.9rem;">You don't have any friends to share with yet!</div>`;
+    } else {
+        list.innerHTML = FriendsManager.friends.map(f => `
+            <div class="share-friend-item" onclick="handleShareToFriend('${f.id}')">
+                <img src="${f.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + f.id}" class="share-friend-avatar">
+                <span class="share-friend-name">${f.first_name || 'User'}</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--red); opacity: 0.5;">
+                    <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </div>
+        `).join('');
+    }
+    
+    modal.style.display = 'flex';
+};
+
+window.closeShareModal = () => {
+    const modal = document.getElementById('shareMediaModal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.handleShareToFriend = async (friendId) => {
+    const media = window.currentMovie || window.currentSeries;
+    if (!media) return;
+    
+    // Show loading
+    const items = document.querySelectorAll('.share-friend-item');
+    items.forEach(it => it.style.pointerEvents = 'none');
+    
+    const { success, error } = await FriendsManager.shareMedia(friendId, media);
+    
+    if (success) {
+        alert("Invitation sent successfully!");
+        closeShareModal();
+    } else {
+        alert("Failed to share: " + error);
+        items.forEach(it => it.style.pointerEvents = 'auto');
+    }
 };
 
 window.handleUserSearch = async (e) => {

@@ -159,6 +159,7 @@ async function init() {
   }
 
   currentSeries = m;
+  currentSeries.type = 'series'; // Ensure type is set for sharing
   renderPage(m, episodesData);
 }
 
