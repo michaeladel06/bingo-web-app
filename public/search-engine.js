@@ -73,6 +73,25 @@
     `;
   }
 
+  // ── Smart word-prefix filter ───────────────────────────────────────────────
+  // "better ca" → all words in title must start with each query word
+  function matchesPrefixWords(title, q) {
+    const queryWords = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const titleWords = title.toLowerCase().split(/[\s:,.\-_!]+/).filter(Boolean);
+    return queryWords.every(qw =>
+      titleWords.some(tw => tw.startsWith(qw))
+    );
+  }
+
+  // ── Get effective search query (complete words only, no trailing partial) ───
+  function getSearchQuery(q) {
+    const words = q.trim().split(/\s+/);
+    // If query ends with a space, all words are complete
+    if (q.endsWith(' ')) return q.trim();
+    // Otherwise the last word may be partial — search with all complete words
+    return words.length > 1 ? words.slice(0, -1).join(' ') : q;
+  }
+
   // ── Main search input handler ──────────────────────────────────────────────
   window.handleSearchInput = async function () {
     const input = document.getElementById('searchInput');
@@ -93,7 +112,7 @@
       return;
     }
 
-    // Show skeleton while fetching
+    // Show immediate feedback
     el.innerHTML = `
       <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text-dim);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -108,26 +127,57 @@
     controller = new AbortController();
 
     try {
-      const [moviesRes, tvRes] = await Promise.all([
-        fetch(`${API}/suggestions?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-          .then(r => r.ok ? r.json() : []),
-        fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-          .then(r => r.ok ? r.json() : [])
-      ]);
+      // Use the full query AND a "prefix" query (complete words only)
+      // This means "better ca" searches "better call" style by filtering
+      const prefixQ = getSearchQuery(q);
+      const queries = [...new Set([q, prefixQ])]; // deduplicate if same
 
-      const tv = (tvRes || []).slice(0, 3).map(r => ({
-        id: r.show.id,
-        title: r.show.name,
-        year: r.show.premiered ? r.show.premiered.split('-')[0] : 'N/A',
-        rating: r.show.rating?.average || null,
-        image: r.show.image?.medium || '',
-        type: 'tv'
-      }));
+      // Fetch with both queries in parallel
+      const fetchMovies = (term) =>
+        fetch(`${API}/suggestions?q=${encodeURIComponent(term)}`, { signal: controller.signal })
+          .then(r => r.ok ? r.json() : []).catch(() => []);
 
-      const movies = (moviesRes || []).slice(0, 4);
+      const fetchTV = (term) =>
+        fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(term)}`, { signal: controller.signal })
+          .then(r => r.ok ? r.json() : []).catch(() => []);
 
-      // Sort by rating, top results first
-      const combined = [...movies, ...tv].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      const results = await Promise.all(queries.flatMap(term => [fetchMovies(term), fetchTV(term)]));
+
+      // Merge & deduplicate by id+type
+      const seen = new Set();
+      let allMovies = [], allTV = [];
+
+      for (let i = 0; i < queries.length; i++) {
+        const movies = results[i * 2] || [];
+        const tvRaw = results[i * 2 + 1] || [];
+
+        movies.forEach(m => {
+          const key = `movie-${m.id}`;
+          if (!seen.has(key)) { seen.add(key); allMovies.push(m); }
+        });
+
+        tvRaw.forEach(r => {
+          const key = `tv-${r.show.id}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            allTV.push({
+              id: r.show.id,
+              title: r.show.name,
+              year: r.show.premiered ? r.show.premiered.split('-')[0] : 'N/A',
+              rating: r.show.rating?.average || null,
+              image: r.show.image?.medium || '',
+              type: 'tv'
+            });
+          }
+        });
+      }
+
+      // Client-side prefix-word filter: "better ca" matches "Better Call Saul"
+      const combined = [...allMovies.slice(0, 8), ...allTV.slice(0, 8)]
+        .filter(m => matchesPrefixWords(m.title, q))
+        .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+        .slice(0, 8);
+
       cache[q] = combined;
       renderSuggestions(combined, q, el);
     } catch (e) {
