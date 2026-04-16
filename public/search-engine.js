@@ -100,10 +100,17 @@
     return queryWords.every(qw => titleWords.some(tw => tw.startsWith(qw)));
   }
 
-  function getSearchQuery(q) {
-    const words = q.trim().split(/\s+/);
-    if (q.endsWith(' ')) return q.trim();
-    return words.length > 1 ? words.slice(0, -1).join(' ') : q;
+  // Returns array of all query variants to maximise TVMaze candidate pool
+  function getSearchQueries(q) {
+    const words = q.trim().split(/\s+/).filter(Boolean);
+    const variants = new Set();
+    variants.add(q.trim()); // full query e.g. "game o"
+    if (words.length > 1) {
+      variants.add(words.slice(0, -1).join(' ')); // prefix words: "game"
+    }
+    // Always search by first word alone for broad pool: "game" → Game of Thrones
+    if (words.length > 0) variants.add(words[0]);
+    return [...variants];
   }
 
   // ── Main search input handler ──────────────────────────────────────────────
@@ -130,8 +137,7 @@
     controller = new AbortController();
 
     try {
-      const prefixQ = getSearchQuery(q);
-      const queries = [...new Set([q, prefixQ])];
+      const queries = getSearchQueries(q);
 
       const fetchMovies = (term) => activeFilter === 'tv' ? Promise.resolve([]) :
         fetch(`${API}/suggestions?q=${encodeURIComponent(term)}`, { signal: controller.signal })
@@ -165,7 +171,8 @@
         });
       }
 
-      const combined = [...allMovies.slice(0, 20), ...allTV.slice(0, 20)]
+      // No slice before filter — use full pool so e.g. "game o" finds "Game of Thrones"
+      const combined = [...allMovies, ...allTV]
         .filter(m => matchesPrefixWords(m.title, q))
         .sort((a, b) => (b.rating || 0) - (a.rating || 0))
         .slice(0, 8);
