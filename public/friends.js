@@ -263,7 +263,13 @@ const FriendsManager = {
             }
         }
 
-        const timeline = this.socialActivity.filter(s => (s.sender_id === fid && s.receiver_id === this.user.id) || (s.sender_id === this.user.id && s.receiver_id === fid)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        // Only show messages after the user's local clear timestamp ("clear for me" logic)
+        const clearKey = `bingo_chat_cleared_${this.user.id}_${fid}`;
+        const clearTimestamp = localStorage.getItem(clearKey);
+        const timeline = this.socialActivity
+            .filter(s => (s.sender_id === fid && s.receiver_id === this.user.id) || (s.sender_id === this.user.id && s.receiver_id === fid))
+            .filter(s => !clearTimestamp || new Date(s.created_at) > new Date(clearTimestamp))
+            .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
         
         list.innerHTML = timeline.length === 0 ? `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">Say hi to ${friend.first_name}!</div>` : timeline.map(s => {
             const isMe = s.sender_id === this.user.id;
@@ -312,39 +318,22 @@ const FriendsManager = {
         }
     },
 
-    async clearChat(fid) {
-        // Instant Optimistic UI Update
+    clearChat(fid) {
+        // Save the current timestamp locally — only hides messages for THIS user
+        const clearKey = `bingo_chat_cleared_${this.user.id}_${fid}`;
+        localStorage.setItem(clearKey, new Date().toISOString());
+
+        // Animate the chat list out, then show empty state
         const chatList = document.getElementById('chatMessages');
         if (chatList) {
             chatList.classList.add('chat-clearing');
             setTimeout(() => {
-                chatList.innerHTML = `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">Say hi again!</div>`;
+                chatList.innerHTML = `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">No messages yet. Say hi!</div>`;
                 chatList.classList.remove('chat-clearing');
-            }, 300); // Wait for the 0.3s CSS animation to finish
+            }, 300);
         }
-        
-        // Remove from local memory instantly
-        this.socialActivity = this.socialActivity.filter(s => 
-            !(s.sender_id === this.user.id && s.receiver_id === fid) && 
-            !(s.sender_id === fid && s.receiver_id === this.user.id)
-        );
-        
-        this.showToast("Conversation cleared", "success");
 
-        try {
-            console.log("FriendsManager: Clearing chat in background for", fid);
-            
-            // Background sync (do not await blocking the UI)
-            Promise.all([
-                window.supabase.from('messages').delete().eq('sender_id', this.user.id).eq('receiver_id', fid),
-                window.supabase.from('messages').delete().eq('sender_id', fid).eq('receiver_id', this.user.id),
-                window.supabase.from('shares').delete().eq('sender_id', this.user.id).eq('receiver_id', fid),
-                window.supabase.from('shares').delete().eq('sender_id', fid).eq('receiver_id', this.user.id)
-            ]).then(() => this.refreshData()).catch(e => console.error("Background clear failed", e));
-
-        } catch (e) {
-            console.error("FriendsManager: Clear chat init failed:", e);
-        }
+        this.showToast("Chat cleared for you");
     },
 
     async searchUsers(q) { if (!q || q.length < 2 || !this.user) return []; const { data } = await window.supabase.from('profiles').select('*').ilike('first_name', `%${q}%`).neq('id', this.user.id).limit(5); return data || []; },
