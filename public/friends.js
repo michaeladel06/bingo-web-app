@@ -313,24 +313,37 @@ const FriendsManager = {
     },
 
     async clearChat(fid) {
-        // Native confirm() can be silently blocked in some webviews/environments
-        const statusToast = this.showToast("Clearing conversation...", "info");
-        try {
-            console.log("FriendsManager: Starting clearChat for", fid);
-            
-            // Delete sequences explicitly using chaining instead of match
-            await window.supabase.from('messages').delete().eq('sender_id', this.user.id).eq('receiver_id', fid);
-            await window.supabase.from('messages').delete().eq('sender_id', fid).eq('receiver_id', this.user.id);
-            
-            await window.supabase.from('shares').delete().eq('sender_id', this.user.id).eq('receiver_id', fid);
-            await window.supabase.from('shares').delete().eq('sender_id', fid).eq('receiver_id', this.user.id);
+        // Instant Optimistic UI Update
+        const chatList = document.getElementById('chatMessages');
+        if (chatList) {
+            chatList.classList.add('chat-clearing');
+            setTimeout(() => {
+                chatList.innerHTML = `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">Say hi again!</div>`;
+                chatList.classList.remove('chat-clearing');
+            }, 300); // Wait for the 0.3s CSS animation to finish
+        }
+        
+        // Remove from local memory instantly
+        this.socialActivity = this.socialActivity.filter(s => 
+            !(s.sender_id === this.user.id && s.receiver_id === fid) && 
+            !(s.sender_id === fid && s.receiver_id === this.user.id)
+        );
+        
+        this.showToast("Conversation cleared", "success");
 
-            await this.refreshData();
-            this.viewChat(fid, true);
-            this.showToast("Conversation cleared successfully!");
+        try {
+            console.log("FriendsManager: Clearing chat in background for", fid);
+            
+            // Background sync (do not await blocking the UI)
+            Promise.all([
+                window.supabase.from('messages').delete().eq('sender_id', this.user.id).eq('receiver_id', fid),
+                window.supabase.from('messages').delete().eq('sender_id', fid).eq('receiver_id', this.user.id),
+                window.supabase.from('shares').delete().eq('sender_id', this.user.id).eq('receiver_id', fid),
+                window.supabase.from('shares').delete().eq('sender_id', fid).eq('receiver_id', this.user.id)
+            ]).then(() => this.refreshData()).catch(e => console.error("Background clear failed", e));
+
         } catch (e) {
-            console.error("FriendsManager: Clear chat failed:", e);
-            this.showToast("Failed to clear: " + (e.message || "Database error"), 'error');
+            console.error("FriendsManager: Clear chat init failed:", e);
         }
     },
 
