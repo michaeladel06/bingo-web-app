@@ -26,6 +26,9 @@ const FriendsManager = {
             }
             this.user = user;
 
+            // Load from cache first for instant speed
+            this.loadFromCache();
+
             await this.loadProfile();
             await this.refreshData();
 
@@ -39,12 +42,39 @@ const FriendsManager = {
         }
     },
 
+    loadFromCache() {
+        try {
+            const cachedProfile = localStorage.getItem(`bingo_profile_${this.user.id}`);
+            if (cachedProfile) {
+                this.profile = JSON.parse(cachedProfile);
+                this.updateUserUI();
+            }
+
+            const cachedFriends = localStorage.getItem(`bingo_friends_${this.user.id}`);
+            if (cachedFriends) {
+                this.friends = JSON.parse(cachedFriends);
+                this.renderFriendsSidebar();
+            }
+
+            const cachedReqs = localStorage.getItem(`bingo_requests_${this.user.id}`);
+            if (cachedReqs) {
+                this.pendingRequests = JSON.parse(cachedReqs);
+                this.renderNotifications();
+            }
+        } catch (e) {
+            console.warn("Cache load failed:", e);
+        }
+    },
+
     async refreshData() {
         await Promise.all([
             this.loadFriends(),
             this.loadRequests(),
             this.loadAllFriendships()
         ]);
+        // Update caches
+        localStorage.setItem(`bingo_friends_${this.user.id}`, JSON.stringify(this.friends));
+        localStorage.setItem(`bingo_requests_${this.user.id}`, JSON.stringify(this.pendingRequests));
     },
 
     async loadProfile() {
@@ -59,7 +89,11 @@ const FriendsManager = {
             .eq('id', this.user.id)
             .maybeSingle();
 
-        if (data) this.profile = data;
+        if (data) {
+            this.profile = data;
+            localStorage.setItem(`bingo_profile_${this.user.id}`, JSON.stringify(this.profile));
+            this.updateUserUI();
+        }
     },
 
     async loadAllFriendships() {

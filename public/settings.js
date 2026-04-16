@@ -39,12 +39,20 @@ const SettingsController = {
 
     async init() {
         console.log("SettingsController init started");
-        // Wait for friends.js to initialize and set FriendsManager.profile
-        let attempts = 0;
-        while (!window.FriendsManager?.profile && attempts < 20) {
-            console.log("Waiting for profile... attempt", attempts);
-            await new Promise(r => setTimeout(r, 100));
-            attempts++;
+        
+        // Immediate check for cached profile
+        if (window.FriendsManager?.profile) {
+            console.log("Profile found instantly in cache");
+            this.profile = window.FriendsManager.profile;
+        } else {
+            // Wait for friends.js to initialize if cache not yet populated
+            let attempts = 0;
+            while (!window.FriendsManager?.profile && attempts < 20) {
+                console.log("Waiting for profile... attempt", attempts);
+                await new Promise(r => setTimeout(r, 100));
+                attempts++;
+            }
+            this.profile = window.FriendsManager?.profile;
         }
 
         try {
