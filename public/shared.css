@@ -1654,6 +1654,8 @@ html.init-collapsed .nav-item {
     word-break: break-word; /* Fixes long strings like 'aaaaa...' */
     overflow-wrap: anywhere;
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    unicode-bidi: plaintext; /* Better RTL support for Arabic */
+    text-align: initial;
 }
 
 .msg-me .chat-msg-bubble {

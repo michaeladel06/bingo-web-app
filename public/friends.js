@@ -109,6 +109,15 @@ const FriendsManager = {
         this.socialChannel.send({ type: 'broadcast', event: 'typing', payload: { senderId: this.user.id } });
     },
 
+    showToast(msg, type = 'success') {
+        const t = document.createElement('div');
+        t.innerText = msg;
+        t.style.cssText = `position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: ${type==='success'?'#10b981':'#ef4444'}; color: white; padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 0.9rem; z-index: 9999; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 30px rgba(0,0,0,0.3);`;
+        document.body.appendChild(t);
+        setTimeout(() => t.style.transform = 'translateX(-50%) translateY(0)', 100);
+        setTimeout(() => { t.style.transform = 'translateX(-50%) translateY(100px)'; setTimeout(() => t.remove(), 400); }, 3000);
+    },
+
     loadFromCache() {
         try {
             const cp = localStorage.getItem(`bingo_profile_${this.user.id}`);
@@ -284,6 +293,7 @@ const FriendsManager = {
             if (sIds.length > 0) await window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds);
             if (mIds.length > 0) await window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds);
             await this.refreshData(); this.renderNotifications(); this.renderFriendsSidebar();
+            this.showToast("All clear!");
         } catch (e) {}
     },
 
@@ -313,8 +323,8 @@ window.handleShareToFriend = async (fid) => {
     const msg = document.getElementById('shareMessage')?.value || '';
     const items = document.querySelectorAll('.share-friend-item'); items.forEach(it => it.style.pointerEvents = 'none');
     const { success, error } = await FriendsManager.shareMedia(fid, med, msg);
-    if (success) { alert("Invitation sent!"); closeShareModal(); if (document.getElementById('shareMessage')) document.getElementById('shareMessage').value = ''; }
-    else { alert("Failed: " + error); items.forEach(it => it.style.pointerEvents = 'auto'); }
+    if (success) { FriendsManager.showToast("Invitation sent!"); closeShareModal(); if (document.getElementById('shareMessage')) document.getElementById('shareMessage').value = ''; }
+    else { FriendsManager.showToast("Failed: " + error, 'error'); items.forEach(it => it.style.pointerEvents = 'auto'); }
 };
 window.handleUserSearch = async (e) => {
     const q = e.target.value; const res = document.getElementById('friendSearchResults'); if (!res || q.length < 2) { if(res) res.innerHTML=''; return; }
@@ -332,10 +342,10 @@ window.handleUserSearch = async (e) => {
 window.handleAddFriend = async (id) => {
     const b = document.getElementById(`btn-add-${id}`); if (b) { b.innerText = 'Requesting...'; b.disabled = true; }
     const { success, error } = await FriendsManager.addFriend(id);
-    if (success && b) { b.innerText = 'Sent'; b.style.background = '#10b981'; setTimeout(() => closeAddFriendModal(), 1200); }
-    else if(b) { b.innerText = 'Add'; b.disabled = false; alert(error || "Failed."); }
+    if (success && b) { b.innerText = 'Sent'; b.style.background = '#10b981'; FriendsManager.showToast("Request sent!"); setTimeout(() => closeAddFriendModal(), 1200); }
+    else if(b) { b.innerText = 'Add'; b.disabled = false; FriendsManager.showToast(error || "Failed.", 'error'); }
 };
-window.handleAcceptFriend = async (id) => { await FriendsManager.respondToRequest(id, true); };
+window.handleAcceptFriend = async (id) => { await FriendsManager.respondToRequest(id, true); FriendsManager.showToast("Accepted!"); };
 window.handleDenyFriend = async (id) => { await FriendsManager.respondToRequest(id, false); };
 window.openNotifications = () => { document.querySelector('.notif-btn')?.click(); closeAddFriendModal(); };
 window.viewChat = (fid) => { FriendsManager.viewChat(fid); };
