@@ -765,6 +765,7 @@
 /* ===== CAST & CREW SECTION (REFACTORED) ===== */
 .details-extra {
   padding: 0 56px 80px;
+  margin-top: 40px; /* Added margin to move it down */
   position: relative;
   z-index: 10;
 }
@@ -2134,7 +2135,8 @@
 
   /* Extra Section (Cast/Similar) */
   .details-extra {
-    padding: 0 12px 100px;
+    padding: 20px 12px 100px; /* Added 20px top padding for mobile */
+    margin-top: 20px;
   }
 
   .details-extra-inner {
