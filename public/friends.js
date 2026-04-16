@@ -46,10 +46,18 @@ const FriendsManager = {
     setupRealtime() {
         console.log("FriendsManager: Setting up Realtime subscriptions...");
         
-        // Remove existing subscriptions if any
-        window.supabase.removeAllChannels();
+        // Use a unique channel per user session
+        const channelId = `social-${this.user.id.substring(0, 8)}`;
+        
+        // Clean up any old channel with this name
+        window.supabase.removeChannel(window.supabase.channel(channelId));
 
-        const socialChannel = window.supabase.channel('social-updates');
+        const socialChannel = window.supabase.channel(channelId, {
+            config: {
+                presence: { key: this.user.id },
+                broadcast: { self: true } // Make sure we see our own updates for sync
+            }
+        });
         
         socialChannel
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
@@ -66,15 +74,27 @@ const FriendsManager = {
                     this.renderNotifications();
                 });
             })
-            .subscribe((status) => {
+            .subscribe((status, err) => {
+                if (err) console.error("Realtime Subscription Error:", err);
                 console.log("Realtime Subscription Status:", status);
             });
+            
+        // Handle browser/tab visibility changes to keep connection alive
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                console.log("Visibility changed: Re-checking realtime status...");
+                // Force a check/refresh when user returns to tab
+                this.refreshData().then(() => {
+                    this.renderFriendsSidebar();
+                    this.renderNotifications();
+                    if(this.currentChatId) this.viewChat(this.currentChatId, true);
+                });
+            }
+        });
     },
 
     async handleSocialChange(newItem) {
-        // Optimization: Instead of refreshing everything from DB, we can just fetch and append
-        // But for simplicity and consistency, a refresh is safer. 
-        // We wait 100ms for Supabase to finish its indexing just in case
+        // We add a tiny delay to ensure record is fully available across all nodes
         setTimeout(async () => {
             await this.loadSocialData();
             this.renderFriendsSidebar();
@@ -83,7 +103,7 @@ const FriendsManager = {
             if (this.currentChatId && (newItem.sender_id === this.currentChatId || newItem.receiver_id === this.currentChatId)) {
                 this.viewChat(this.currentChatId, true);
             }
-        }, 100);
+        }, 300); // 300ms is safer for cross-device sync
     },
 
     loadFromCache() {
@@ -215,7 +235,6 @@ const FriendsManager = {
             const { error } = await window.supabase.from('messages').insert({ sender_id: this.user.id, receiver_id: fid, content: msgText });
             if (error) throw error;
             
-            // Realtime will handle the refresh, but let's refresh locally to be sure
             await this.loadSocialData();
             this.viewChat(fid, true);
         } catch (e) { console.error("Msg failed:", e); }
