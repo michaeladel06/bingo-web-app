@@ -477,11 +477,11 @@ html.init-collapsed .nav-item {
 .search-suggestion {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 10px 14px;
+  gap: 14px;
+  padding: 8px 12px;
   border-radius: 12px;
   cursor: pointer;
-  transition: var(--transition);
+  transition: background 0.15s ease;
   width: 100%;
 }
 
@@ -489,16 +489,30 @@ html.init-collapsed .nav-item {
   background: var(--glass-bg);
 }
 
+.search-suggestion-rich {
+  padding: 7px 12px;
+}
+
+.suggestion-poster {
+  width: 40px;
+  height: 58px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: rgba(255,255,255,0.05);
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+
 .suggestion-info {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .suggestion-title {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -506,10 +520,51 @@ html.init-collapsed .nav-item {
   text-overflow: ellipsis;
 }
 
+.suggestion-title strong {
+  color: var(--red);
+}
+
 .suggestion-meta {
-  font-size: 0.78rem;
+  font-size: 0.73rem;
   color: var(--text-dim);
   font-weight: 500;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.suggestion-section-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  padding: 6px 12px 2px;
+  opacity: 0.7;
+}
+
+.suggestion-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  display: inline-block;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .suggestion-img {

@@ -116,7 +116,7 @@
             <div class="topbar-center">
                 <div class="search-bar-wrap">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-                    <input id="searchInput" placeholder="Search everything..." onkeydown="if(event.key==='Enter') doSearch()" oninput="handleSearchInput()">
+                    <input id="searchInput" placeholder="Search everything..." onkeydown="if(event.key==='Enter') doSearch()" onfocus="handleSearchFocus()" oninput="handleSearchInput()">
                     <div id="searchSuggestions" class="search-results-dropdown"></div>
                 </div>
             </div>
@@ -181,5 +181,6 @@
     <script src="adshield.js"></script>
     <script src="friends.js"></script>
     <script src="index.js"></script>
+    <script src="search-engine.js"></script>
 </body>
 </html>

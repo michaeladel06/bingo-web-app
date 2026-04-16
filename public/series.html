@@ -118,7 +118,7 @@
                         <path d="m21 21-4.3-4.3" />
                     </svg>
                     <input id="searchInput" placeholder="Search everything..."
-                        onkeydown="if(event.key==='Enter') doSearch()" oninput="handleSearchInput()">
+                        onkeydown="if(event.key==='Enter') doSearch()" onfocus="handleSearchFocus()" oninput="handleSearchInput()">
                     <div id="searchSuggestions" class="search-results-dropdown"></div>
                 </div>
             </div>
@@ -416,6 +416,7 @@
 
     <script src="series.js"></script>
 
+    <script src="search-engine.js"></script>
 </body>
 
 </html>
