@@ -73,11 +73,19 @@
     `;
   }
 
-  // ── Smart word-prefix filter ───────────────────────────────────────────────
-  // "better ca" → all words in title must start with each query word
+  // ── Smart word-prefix/substring filter ────────────────────────────────────
+  // Matches if: every query word is prefix of some title word ("game o" → "Game of Thrones")
+  // OR if: the full title contains the full query as a substring ("game of" → "Game of Thrones")
   function matchesPrefixWords(title, q) {
-    const queryWords = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const titleWords = title.toLowerCase().split(/[\s:,.\-_!]+/).filter(Boolean);
+    const titleLower = title.toLowerCase();
+    const qLower = q.toLowerCase().trim();
+
+    // Direct substring match (most permissive, catches "game of")
+    if (titleLower.includes(qLower)) return true;
+
+    // Word-prefix match: every query word must be a prefix of some title word
+    const queryWords = qLower.split(/\s+/).filter(Boolean);
+    const titleWords = titleLower.split(/[\s:,.\-_!()'"]+/).filter(Boolean);
     return queryWords.every(qw =>
       titleWords.some(tw => tw.startsWith(qw))
     );
@@ -172,8 +180,8 @@
         });
       }
 
-      // Client-side prefix-word filter: "better ca" matches "Better Call Saul"
-      const combined = [...allMovies.slice(0, 8), ...allTV.slice(0, 8)]
+      // Client-side smart filter: "game o" → "Game of Thrones" ✓
+      const combined = [...allMovies.slice(0, 20), ...allTV.slice(0, 20)]
         .filter(m => matchesPrefixWords(m.title, q))
         .sort((a, b) => (b.rating || 0) - (a.rating || 0))
         .slice(0, 8);
