@@ -403,7 +403,10 @@
             </button>
             <div class="modal-title">Share Series</div>
             <div class="modal-subtitle">Choose a friend to invite to watch this with you.</div>
-            <div class="friend-list-to-share" id="friendShareList" style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px;">
+            <div class="share-message-wrap" style="margin-top: 15px;">
+                <textarea id="shareMessage" class="comment-modal-textarea" placeholder="Add a message... (Optional)" rows="2" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); width: 100%; border-radius: 10px; padding: 10px; color: #fff; font-family: inherit; font-size: 0.85rem;"></textarea>
+            </div>
+            <div class="friend-list-to-share" id="friendShareList" style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px;">
                 <!-- Friends loaded here -->
             </div>
         </div>
