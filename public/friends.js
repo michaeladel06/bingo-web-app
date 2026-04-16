@@ -315,20 +315,30 @@ const FriendsManager = {
     async clearChat(fid) {
         if (!confirm("Clear this entire conversation? This action is permanent.")) return;
         try {
-            // Delete messages and shares between these two users
-            await Promise.all([
-                window.supabase.from('messages').delete().match({ sender_id: this.user.id, receiver_id: fid }),
-                window.supabase.from('messages').delete().match({ sender_id: fid, receiver_id: this.user.id }),
-                window.supabase.from('shares').delete().match({ sender_id: this.user.id, receiver_id: fid }),
-                window.supabase.from('shares').delete().match({ sender_id: fid, receiver_id: this.user.id })
-            ]);
+            console.log("FriendsManager: Clearing chat with", fid);
+            
+            // Delete all messages between these two users in one go
+            const { error: msgErr } = await window.supabase
+                .from('messages')
+                .delete()
+                .or(`and(sender_id.eq.${this.user.id},receiver_id.eq.${fid}),and(sender_id.eq.${fid},receiver_id.eq.${this.user.id})`);
+            
+            if (msgErr) throw msgErr;
+
+            // Delete all shares between these two users in one go
+            const { error: shareErr } = await window.supabase
+                .from('shares')
+                .delete()
+                .or(`and(sender_id.eq.${this.user.id},receiver_id.eq.${fid}),and(sender_id.eq.${fid},receiver_id.eq.${this.user.id})`);
+
+            if (shareErr) throw shareErr;
 
             await this.refreshData();
             this.viewChat(fid, true);
             this.showToast("Conversation cleared");
         } catch (e) {
-            console.error(e);
-            this.showToast("Failed to clear chat", 'error');
+            console.error("FriendsManager: Clear chat failed:", e);
+            this.showToast("Failed: " + (e.message || "Unknown error"), 'error');
         }
     },
 
