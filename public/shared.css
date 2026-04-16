@@ -408,7 +408,7 @@ html.init-collapsed .nav-item {
   align-items: center;
   justify-content: space-between;
   padding: 20px 40px;
-  z-index: 100;
+  z-index: 9999;
   background: var(--bg);
   position: sticky;
   top: 0;
