@@ -256,9 +256,9 @@ const FriendsManager = {
             if (unread.length > 0) {
                 const sIds = unread.filter(s => s.msgType === 'share').map(s => s.id);
                 const mIds = unread.filter(s => s.msgType === 'text').map(s => s.id);
-                if (sIds.length > 0) window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds).then(()=>{});
-                if (mIds.length > 0) window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds).then(()=>{});
-                this.socialActivity.forEach(s => { if(s.sender_id === fid && s.receiver_id === this.user.id) s.status = 'seen'; });
+                if (sIds.length > 0) window.supabase.from('shares').update({ status: 'read' }).in('id', sIds).then(()=>{});
+                if (mIds.length > 0) window.supabase.from('messages').update({ status: 'read' }).in('id', mIds).then(()=>{});
+                this.socialActivity.forEach(s => { if(s.sender_id === fid && s.receiver_id === this.user.id) s.status = 'read'; });
                 this.renderNotifications();
             }
         }
@@ -268,7 +268,8 @@ const FriendsManager = {
         list.innerHTML = timeline.length === 0 ? `<div style="text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.85rem;">Say hi to ${friend.first_name}!</div>` : timeline.map(s => {
             const isMe = s.sender_id === this.user.id;
             const time = new Date(s.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            let statusIcon = ''; if (isMe) { if (s.status === 'sending') statusIcon = '...'; else if (s.status === 'seen') statusIcon = '✓✓'; else statusIcon = '✓'; }
+            const isRead = s.status === 'read';
+            let statusIcon = ''; if (isMe) { if (s.status === 'sending') statusIcon = '...'; else if (isRead) statusIcon = '✓✓'; else statusIcon = '✓'; }
 
             if (s.msgType === 'share') {
                 return `<div class="chat-msg-item ${isMe?'msg-me':'msg-friend'}"><div class="chat-msg-bubble chat-msg-media"><div style="font-size:0.65rem; color:var(--red); font-weight:800; margin-bottom:6px; opacity:0.9;">SHARED ${s.type.toUpperCase()}</div><div style="display:flex; gap:12px;"><img src="${s.image}" style="width:60px; height:90px; border-radius:8px; object-fit:cover;"><div style="flex:1;"><div style="font-weight:700; font-size:0.95rem;">${s.title}</div>${s.message?`<div style="margin-top:6px; font-size:0.85rem; font-style:italic;">"${s.message}"</div>`:''}<button class="btn-primary" style="margin-top:10px; padding:5px 12px; font-size:0.75rem; border-radius:8px;" onclick="window.location.href='${s.type==='tv'?'series.html?id='+s.content_id:'movie.html?id='+s.content_id}'">Watch</button></div></div><span class="msg-time">${time} <span style="font-size:10px; opacity:0.6; margin-left:2px;">${statusIcon}</span></span></div></div>`;
@@ -293,11 +294,11 @@ const FriendsManager = {
             const mIds = pend.filter(s => s.msgType === 'text').map(s => s.id);
             
             if (sIds.length > 0) {
-                const { error } = await window.supabase.from('shares').update({ status: 'seen' }).in('id', sIds);
+                const { error } = await window.supabase.from('shares').update({ status: 'read' }).in('id', sIds);
                 if (error) throw error;
             }
             if (mIds.length > 0) {
-                const { error } = await window.supabase.from('messages').update({ status: 'seen' }).in('id', mIds);
+                const { error } = await window.supabase.from('messages').update({ status: 'read' }).in('id', mIds);
                 if (error) throw error;
             }
             
