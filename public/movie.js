@@ -32,7 +32,7 @@ window.toggleTheme = () => {
 };
 
 // ====== MOVIE DETAILS — movie.js ====== //
-let currentMovie = null;
+window.currentMovie = null;
 let isSynopsisExpanded = false;
 
 // ── UI Helpers ──

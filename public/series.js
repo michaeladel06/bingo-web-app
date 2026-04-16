@@ -33,7 +33,7 @@ window.toggleTheme = () => {
 };
 
 // ── State ──
-let currentSeries = null;
+window.currentSeries = null;
 let seriesEpisodes = [];
 let selectedSeason = 1;
 let selectedEpisode = 1;
