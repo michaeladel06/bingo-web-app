@@ -457,13 +457,19 @@ window.toggleWatchlist = async () => {
         .maybeSingle();
 
     if (existing) {
-        // Already saved — remove immediately
+        // Optimistic UI update
+        const btn = document.querySelector(".btn-watchlist");
+        if (btn) btn.classList.remove("active");
+
         const { error: delError } = await window.supabase
             .from('watchlist')
             .delete()
             .match({ id: existing.id });
         
-        if (!delError) updateWatchlistBtn();
+        if (delError) {
+            console.error("Error removing from watchlist:", delError.message);
+            updateWatchlistBtn(); // Revert on error
+        }
     } else {
         // Not saved yet — show comment modal
         openCommentModal({

@@ -2249,3 +2249,243 @@
     height: 28px;
   }
 }
+
+/* ===== LIGHT MODE OVERRIDES ===== */
+[data-theme="light"] .details-view { 
+  color: var(--text); 
+}
+
+[data-theme="light"] .header-overlay { 
+  background: linear-gradient(to top, var(--bg) 0%, var(--bg) 15%, rgba(248, 249, 250, 0.92) 40%, rgba(248, 249, 250, 0.6) 70%, transparent 100%); 
+}
+
+[data-theme="light"] .details-name { 
+  background: linear-gradient(to bottom, #111 0%, #333 100%); 
+  background-clip: text; 
+  -webkit-background-clip: text; 
+  -webkit-text-fill-color: transparent; 
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.15)); 
+}
+
+[data-theme="light"] .stat-item {
+  color: var(--text-dim) !important;
+}
+
+[data-theme="light"] #det-summary,
+[data-theme="light"] .details-summary {
+  color: var(--text-dim) !important;
+}
+
+[data-theme="light"] .read-more-btn {
+  color: var(--primary) !important;
+}
+
+[data-theme="light"] .genre-pill { 
+  background: var(--input-bg); 
+  border: 1px solid var(--border); 
+  color: var(--text-dim); 
+}
+
+[data-theme="light"] .btn-trailer {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .btn-watchlist { 
+  background: var(--input-bg); 
+  color: var(--text); 
+  border: 1px solid var(--border); 
+}
+
+[data-theme="light"] .btn-watchlist:hover,
+[data-theme="light"] .btn-trailer:hover,
+[data-theme="light"] .btn-trailer-secondary:hover { 
+  background: var(--glass-bg); 
+  border-color: var(--red); 
+  color: var(--red);
+}
+
+/* Play/Trailer Buttons */
+[data-theme="light"] .btn-play-primary {
+  background: var(--red) !important;
+  color: #fff !important;
+  box-shadow: 0 10px 25px rgba(226, 18, 33, 0.4) !important;
+}
+
+[data-theme="light"] .btn-play-primary .btn-label {
+  color: #ffffff !important;
+  font-weight: 800;
+}
+
+[data-theme="light"] .btn-play-primary svg {
+  fill: #ffffff !important;
+}
+
+[data-theme="light"] .btn-trailer-secondary {
+  background: #ffffff !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme="light"] .btn-trailer-secondary .btn-label {
+  color: var(--text) !important;
+  font-weight: 800;
+}
+
+[data-theme="light"] .btn-trailer-secondary svg {
+  fill: var(--text) !important;
+}
+
+[data-theme="light"] .btn-trailer-secondary:hover {
+  background: var(--bg) !important;
+  border-color: var(--red) !important;
+}
+
+[data-theme="light"] .btn-trailer-secondary:hover .btn-label,
+[data-theme="light"] .btn-trailer-secondary:hover svg {
+  color: var(--red) !important;
+  fill: var(--red) !important;
+}
+
+[data-theme="light"] .btn-play-icon-primary {
+  background: rgba(0, 0, 0, 0.15) !important;
+}
+
+[data-theme="light"] .btn-play-icon-secondary {
+  background: var(--input-bg) !important;
+  border-color: var(--border) !important;
+}
+
+[data-theme="light"] .btn-watchlist-circle { 
+  background: var(--input-bg) !important; 
+  color: var(--text) !important; 
+  border: 1px solid var(--border) !important; 
+}
+
+[data-theme="light"] .btn-watchlist-circle:hover { 
+  color: var(--red) !important; 
+  border-color: var(--red) !important; 
+}
+
+/* Cast & Crew */
+[data-theme="light"] .cast-name, 
+[data-theme="light"] .dir-name, 
+[data-theme="light"] .ep-card-title, 
+[data-theme="light"] .crew-cast-label,
+[data-theme="light"] .tv-ep-count,
+[data-theme="light"] .crew-label { 
+  color: var(--text) !important; 
+}
+
+[data-theme="light"] .cast-avatar-wrap, 
+[data-theme="light"] .poster-wrap,
+[data-theme="light"] .crew-avatar-wrap img { 
+  background: var(--input-bg); 
+  border-color: var(--border); 
+}
+
+[data-theme="light"] .dir-label,
+[data-theme="light"] .ep-card-date, 
+[data-theme="light"] .tv-select-label { 
+  color: var(--text-dim) !important; 
+}
+
+/* Episode / Season Modal */
+[data-theme="light"] .series-modal { 
+  background: rgba(0, 0, 0, 0.3) !important; 
+}
+
+[data-theme="light"] .series-controls { 
+  background: var(--overlay-bg) !important; 
+  border: 1px solid var(--border) !important; 
+  backdrop-filter: blur(20px); 
+}
+
+[data-theme="light"] .series-selector-header { 
+  border-bottom: 1px dashed var(--border) !important; 
+}
+
+[data-theme="light"] .series-select-label { 
+  color: var(--text) !important; 
+}
+
+[data-theme="light"] .season-select-btn { 
+  background: var(--input-bg) !important; 
+  color: var(--text) !important; 
+  border: 1px solid var(--border) !important; 
+}
+
+[data-theme="light"] .season-dropdown-list { 
+  background: var(--overlay-bg) !important; 
+  border: 1px solid var(--border) !important; 
+  box-shadow: 0 15px 45px rgba(0,0,0,0.1) !important; 
+}
+
+[data-theme="light"] .season-option { 
+  color: var(--text-dim) !important; 
+}
+
+[data-theme="light"] .season-option:hover { 
+  background: var(--glass-bg) !important; 
+  color: var(--text) !important; 
+}
+
+[data-theme="light"] .season-option.active { 
+  background: rgba(226, 18, 33, 0.1) !important; 
+  color: var(--red) !important; 
+}
+
+[data-theme="light"] .series-scroll-btn { 
+  background: var(--overlay-bg) !important; 
+  border: 1px solid var(--border) !important; 
+  color: var(--text) !important; 
+}
+
+[data-theme="light"] .ep-card { 
+  background: var(--card-bg); 
+  border: 1px solid var(--border); 
+}
+
+
+
+[data-theme="light"] .btn-watchlist-circle.active { 
+  background: var(--red) !important; 
+  border-color: var(--red) !important; 
+  box-shadow: 0 8px 25px rgba(226, 18, 33, 0.4) !important; 
+}
+
+[data-theme="light"] .btn-watchlist-circle.active .ico-checked { 
+  color: #ffffff !important; 
+  stroke: #ffffff !important; 
+  stroke-width: 4px !important;
+}
+
+
+
+
+/* Button Animations & Interaction */
+.btn-watchlist-circle svg { transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.btn-watchlist-circle:active { transform: scale(0.88) !important; transition: transform 0.1s !important; }
+
+[data-theme="light"] .btn-watchlist-circle:active { 
+  transform: scale(0.88) !important; 
+}
+
+.btn-watchlist-circle.active svg.ico-checked { 
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+
+.btn-watchlist-circle:not(.active) svg.ico-default { 
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+
+
+
+
+[data-theme="light"] .details-poster img,
+[data-theme="light"] .movie-card { 
+  box-shadow: none !important; 
+}
+
