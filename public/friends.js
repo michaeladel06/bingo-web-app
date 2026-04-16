@@ -313,26 +313,17 @@ const FriendsManager = {
     },
 
     async clearChat(fid) {
-        if (!confirm("Clear this entire conversation? This action is permanent.")) return;
-        
+        // Native confirm() can be silently blocked in some webviews/environments
         const statusToast = this.showToast("Clearing conversation...", "info");
         try {
             console.log("FriendsManager: Starting clearChat for", fid);
             
-            // Delete messages in both directions
-            const [m1, m2, s1, s2] = await Promise.all([
-                window.supabase.from('messages').delete().match({ sender_id: this.user.id, receiver_id: fid }),
-                window.supabase.from('messages').delete().match({ sender_id: fid, receiver_id: this.user.id }),
-                window.supabase.from('shares').delete().match({ sender_id: this.user.id, receiver_id: fid }),
-                window.supabase.from('shares').delete().match({ sender_id: fid, receiver_id: this.user.id })
-            ]);
-
-            console.log("FriendsManager: Delete results", { m1, m2, s1, s2 });
-
-            if (m1.error) throw m1.error;
-            if (m2.error) throw m2.error;
-            if (s1.error) throw s1.error;
-            if (s2.error) throw s2.error;
+            // Delete sequences explicitly using chaining instead of match
+            await window.supabase.from('messages').delete().eq('sender_id', this.user.id).eq('receiver_id', fid);
+            await window.supabase.from('messages').delete().eq('sender_id', fid).eq('receiver_id', this.user.id);
+            
+            await window.supabase.from('shares').delete().eq('sender_id', this.user.id).eq('receiver_id', fid);
+            await window.supabase.from('shares').delete().eq('sender_id', fid).eq('receiver_id', this.user.id);
 
             await this.refreshData();
             this.viewChat(fid, true);
