@@ -14,24 +14,39 @@ const FriendsManager = {
     pendingRequests: [],
 
     async init() {
-        if (!window.supabase) return;
-        const { data: { user } } = await window.supabase.auth.getUser();
-        if (!user) return;
-        this.user = user;
+        console.log("FriendsManager: Initializing...");
+        if (!window.supabase) {
+            console.error("FriendsManager: Supabase not found on window.");
+            return;
+        }
 
-        // Fetch profile
-        await this.loadProfile();
-        // Fetch friends and requests
-        await Promise.all([
-            this.loadFriends(),
-            this.loadRequests()
-        ]);
+        try {
+            const { data: { user } } = await window.supabase.auth.getUser();
+            if (!user) {
+                console.log("FriendsManager: No active user session.");
+                this.renderLoginPrompt();
+                return;
+            }
+            this.user = user;
+            console.log("FriendsManager: User found:", user.id);
 
-        // Initial UI updates
-        this.updateUserUI();
-        this.renderFriendsSidebar();
-        this.setupNotificationsUI();
-        this.renderNotifications();
+            // Fetch profile
+            await this.loadProfile();
+            // Fetch friends and requests
+            await Promise.all([
+                this.loadFriends(),
+                this.loadRequests()
+            ]).catch(err => console.error("FriendsManager: Error loading relationships:", err));
+
+            // Initial UI updates
+            this.updateUserUI();
+            this.renderFriendsSidebar();
+            this.setupNotificationsUI();
+            this.renderNotifications();
+            console.log("FriendsManager: Initialization complete.");
+        } catch (err) {
+            console.error("FriendsManager: Init failed:", err);
+        }
     },
 
     async loadProfile() {
@@ -54,10 +69,10 @@ const FriendsManager = {
         if (data) {
             this.profile = data;
         } else {
-            // Create profile if missing
+            console.log("FriendsManager: Creating new profile for", this.user.id);
             const { data: newProfile } = await window.supabase
                 .from('profiles')
-                .insert({ id: this.user.id, first_name: this.user.email.split('@')[0] })
+                .insert({ id: this.user.id, first_name: (this.user.email || 'user').split('@')[0] })
                 .select()
                 .single();
             if (newProfile) this.profile = newProfile;
@@ -67,7 +82,7 @@ const FriendsManager = {
     async loadFriends() {
         if (this.user.id.startsWith('guest_')) return;
 
-        // Fetch accepted friendships (where I am either user_id or friend_id)
+        console.log("FriendsManager: Loading friends...");
         const { data, error } = await window.supabase
             .from('friendships')
             .select(`
@@ -81,18 +96,19 @@ const FriendsManager = {
             .or(`user_id.eq.${this.user.id},friend_id.eq.${this.user.id}`)
             .eq('status', 'accepted');
 
+        if (error) console.error("FriendsManager: Error fetching friends:", error);
         if (data) {
             this.friends = data.map(f => {
-                // Return the other person's profile
                 return f.user_id === this.user.id ? f.friend : f.user;
-            });
+            }).filter(p => p !== null);
+            console.log("FriendsManager: Friends loaded:", this.friends.length);
         }
     },
 
     async loadRequests() {
         if (this.user.id.startsWith('guest_')) return;
 
-        // Fetch pending requests SENT TO ME
+        console.log("FriendsManager: Loading incoming requests...");
         const { data, error } = await window.supabase
             .from('friendships')
             .select(`
@@ -105,8 +121,10 @@ const FriendsManager = {
             .eq('friend_id', this.user.id)
             .eq('status', 'pending');
 
+        if (error) console.error("FriendsManager: Error fetching requests:", error);
         if (data) {
             this.pendingRequests = data;
+            console.log("FriendsManager: Requests loaded:", this.pendingRequests.length);
         }
     },
 
@@ -116,7 +134,6 @@ const FriendsManager = {
 
         avatarImgs.forEach(img => {
             img.src = avatarUrl;
-            img.onclick = () => window.location.href = 'settings.html';
         });
     },
 
@@ -128,8 +145,8 @@ const FriendsManager = {
 
         if (this.friends.length === 0) {
             html += `
-                <div class="empty-friends-msg">
-                    No friends yet.<br>Add some to watch together!
+                <div class="empty-friends-msg" style="padding: 10px; font-size: 0.8rem; color: var(--text-muted); text-align: center;">
+                    No friends yet. Add some to watch together!
                 </div>
             `;
         } else {
@@ -143,17 +160,27 @@ const FriendsManager = {
         }
 
         html += `
-            <button class="nav-item add-friend-nav-item" onclick="openAddFriendModal()" style="margin-top: 8px;">
-                <div style="width:24px; display:flex; justify-content:center;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                </div>
-                <span class="nav-label">Add Friend</span>
+            <button class="nav-item add-friend-nav-item" onclick="openAddFriendModal(); event.stopPropagation();" style="margin-top: 12px; border: 1px dashed var(--border); background: transparent; justify-content: center; width: calc(100% - 10px); margin-left: 5px; border-radius: 12px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                <span class="nav-label" style="margin-left: 8px; font-weight: 700;">Add Friend</span>
             </button>
         `;
 
         list.innerHTML = html;
+        console.log("FriendsManager: Sidebar rendered.");
+    },
+
+    renderLoginPrompt() {
+        const list = document.getElementById('friendsList');
+        if (!list) return;
+        list.innerHTML = `
+            <div style="padding: 15px; text-align: center;">
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Sign in to see friends</p>
+                <button onclick="window.location.href='signin.html'" class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; width: 100%;">Sign In</button>
+            </div>
+        `;
     },
 
     setupNotificationsUI() {
@@ -205,11 +232,12 @@ const FriendsManager = {
             if (dot) dot.classList.add('active');
             list.innerHTML = this.pendingRequests.map(req => {
                 const sender = req.profiles;
+                if (!sender) return '';
                 return `
                     <div class="notif-item">
                         <img src="${sender.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + sender.id}" class="notif-avatar">
                         <div class="notif-info">
-                            <div class="notif-text"><strong>${sender.first_name}</strong> sent you a friend request.</div>
+                            <div class="notif-text"><strong>${sender.first_name || 'Someone'}</strong> sent you a friend request.</div>
                             <div class="notif-actions">
                                 <button class="notif-btn-mini notif-btn-accept" onclick="handleAcceptFriend('${req.id}')">Accept</button>
                                 <button class="notif-btn-mini notif-btn-deny" onclick="handleDenyFriend('${req.id}')">Decline</button>
@@ -222,75 +250,117 @@ const FriendsManager = {
     },
 
     async searchUsers(query) {
-        if (!query || query.length < 2) return [];
-        const { data } = await window.supabase
+        if (!query || query.length < 2 || !this.user) return [];
+        
+        // Use standard profile search
+        const { data, error } = await window.supabase
             .from('profiles')
             .select('*')
             .ilike('first_name', `%${query}%`)
             .neq('id', this.user.id)
             .limit(5);
 
+        if (error) console.error("Search error:", error);
         return data || [];
     },
 
     async addFriend(friendId) {
-        // First check if a request already exists
-        const { data: existing } = await window.supabase
-            .from('friendships')
-            .select('*')
-            .or(`and(user_id.eq.${this.user.id},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${this.user.id})`)
-            .maybeSingle();
+        if (!this.user) return { error: 'Please sign in to add friends.' };
 
-        if (existing) {
-            return { error: 'Request already exists or you are already friends.' };
+        try {
+            console.log("FriendsManager: Checking for existing friendship between", this.user.id, "and", friendId);
+            const { data: existing, error: checkError } = await window.supabase
+                .from('friendships')
+                .select('*')
+                .or(`and(user_id.eq.${this.user.id},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${this.user.id})`)
+                .maybeSingle();
+
+            if (checkError) {
+                console.error("Check error:", checkError);
+                // Fallback to simpler check if nested AND fails in some environments
+                const { data: simpleCheck } = await window.supabase
+                    .from('friendships')
+                    .select('*')
+                    .or(`user_id.eq.${this.user.id},friend_id.eq.${this.user.id}`)
+                    .limit(50);
+                
+                const alreadyExists = simpleCheck?.some(f => 
+                    (f.user_id === this.user.id && f.friend_id === friendId) || 
+                    (f.user_id === friendId && f.friend_id === this.user.id)
+                );
+                if (alreadyExists) return { error: 'Request already exists or you are already friends.' };
+            } else if (existing) {
+                return { error: 'Request already exists or you are already friends.' };
+            }
+
+            console.log("FriendsManager: Sending request to", friendId);
+            const { error: insertError } = await window.supabase
+                .from('friendships')
+                .insert({
+                    user_id: this.user.id,
+                    friend_id: friendId,
+                    status: 'pending'
+                });
+
+            if (insertError) throw insertError;
+            return { success: true };
+        } catch (err) {
+            console.error("Add Friend Error:", err);
+            return { error: err.message || err };
         }
-
-        const { error } = await window.supabase
-            .from('friendships')
-            .insert({
-                user_id: this.user.id,
-                friend_id: friendId,
-                status: 'pending'
-            });
-
-        return { success: !error, error };
     },
 
     async respondToRequest(requestId, accept) {
-        if (accept) {
-            const { error } = await window.supabase
-                .from('friendships')
-                .update({ status: 'accepted' })
-                .eq('id', requestId);
-            if (error) return false;
-        } else {
-            const { error } = await window.supabase
-                .from('friendships')
-                .delete()
-                .eq('id', requestId);
-            if (error) return false;
-        }
+        try {
+            if (accept) {
+                const { error } = await window.supabase
+                    .from('friendships')
+                    .update({ status: 'accepted' })
+                    .eq('id', requestId);
+                if (error) throw error;
+            } else {
+                const { error } = await window.supabase
+                    .from('friendships')
+                    .delete()
+                    .eq('id', requestId);
+                if (error) throw error;
+            }
 
-        // Reload data
-        await Promise.all([
-            this.loadFriends(),
-            this.loadRequests()
-        ]);
-        this.renderFriendsSidebar();
-        this.renderNotifications();
-        return true;
+            // Reload data
+            await Promise.all([
+                this.loadFriends(),
+                this.loadRequests()
+            ]);
+            this.renderFriendsSidebar();
+            this.renderNotifications();
+            return true;
+        } catch (err) {
+            console.error("Respond Error:", err);
+            return false;
+        }
     }
 };
 
-// Global Helpers
+// Global Helpers (Attached early)
 window.openAddFriendModal = () => {
+    console.log("Opening Add Friend Modal...");
     const modal = document.getElementById('addFriendModal');
-    if (modal) modal.style.display = 'flex';
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+        const input = modal.querySelector('.friend-search-input');
+        if (input) input.focus();
+    } else {
+        console.error("Modal element 'addFriendModal' not found.");
+    }
 };
 
 window.closeAddFriendModal = () => {
     const modal = document.getElementById('addFriendModal');
-    if (modal) modal.style.display = 'none';
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
 };
 
 window.handleUserSearch = async (e) => {
@@ -303,12 +373,19 @@ window.handleUserSearch = async (e) => {
         return;
     }
 
+    resultsCont.innerHTML = '<div style="padding: 10px; text-align: center; color: var(--text-dim);">Searching...</div>';
+    
     const users = await FriendsManager.searchUsers(query);
+    if (users.length === 0) {
+        resultsCont.innerHTML = '<div style="padding: 10px; text-align: center; color: var(--text-dim);">No users found.</div>';
+        return;
+    }
+
     resultsCont.innerHTML = users.map(user => `
         <div class="user-result-item">
             <img src="${user.avatar_url || 'https://api.dicebear.com/7.x/bottts-neutral/svg?seed=' + user.id}" class="result-avatar">
             <div class="result-info">
-                <div class="result-name">${user.first_name}</div>
+                <div class="result-name">${user.first_name || 'User'}</div>
             </div>
             <button class="add-btn" id="btn-add-${user.id}" onclick="handleAddFriend('${user.id}')">Add</button>
         </div>
@@ -320,6 +397,7 @@ window.handleAddFriend = async (id) => {
     if (btn) {
         btn.innerText = 'Requesting...';
         btn.classList.add('loading');
+        btn.disabled = true;
     }
     const { success, error } = await FriendsManager.addFriend(id);
     if (success) {
@@ -327,23 +405,26 @@ window.handleAddFriend = async (id) => {
             btn.innerText = 'Sent';
             btn.classList.remove('loading');
             btn.classList.add('added');
+            btn.style.background = '#10b981';
         }
-        setTimeout(() => closeAddFriendModal(), 1000);
+        setTimeout(() => closeAddFriendModal(), 1200);
     } else {
         if (btn) {
             btn.innerText = 'Add';
             btn.classList.remove('loading');
+            btn.disabled = false;
         }
         alert(error?.message || error || "Failed to send request.");
     }
 };
 
 window.handleAcceptFriend = async (requestId) => {
-    await FriendsManager.respondToRequest(requestId, true);
+    const success = await FriendsManager.respondToRequest(requestId, true);
+    if (!success) alert("Failed to accept request.");
 };
 
 window.handleDenyFriend = async (requestId) => {
-    await FriendsManager.respondToRequest(requestId, false);
+    const success = await FriendsManager.respondToRequest(requestId, false);
 };
 
 window.expandFriends = () => {
@@ -357,29 +438,54 @@ window.expandFriends = () => {
 };
 
 window.viewFriendProfile = (id) => {
+    // Optional: could open a profile modal or direct to a page
     console.log("Viewing profile for:", id);
 };
 
 // Auto Init
-document.addEventListener('DOMContentLoaded', () => {
-    const modalsHTML = `
-        <div class="modal-overlay" id="addFriendModal">
-            <div class="modal-content">
-                <button class="modal-close" onclick="closeAddFriendModal()">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
-                <div class="modal-title">Add Friends</div>
-                <div class="modal-subtitle">Find people you know and browse together.</div>
-                <div class="friend-search-input-wrap">
-                    <input type="text" class="friend-search-input" placeholder="Search by name..." oninput="handleUserSearch(event)">
+(function() {
+    function init() {
+        if (document.getElementById('addFriendModal')) return; // Already injected
+        
+        console.log("FriendsManager: Injecting modal and initializing...");
+        const modalsHTML = `
+            <div class="modal-overlay" id="addFriendModal">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeAddFriendModal()">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                    <div class="modal-title">Add Friends</div>
+                    <div class="modal-subtitle">Find people you know and browse together.</div>
+                    <div class="friend-search-input-wrap">
+                        <input type="text" class="friend-search-input" placeholder="Search by name..." oninput="handleUserSearch(event)">
+                    </div>
+                    <div class="search-results-list" id="friendSearchResults"></div>
                 </div>
-                <div class="search-results-list" id="friendSearchResults"></div>
             </div>
-        </div>
-    `;
-    document.body.insertAdjacentHTML('beforeend', modalsHTML);
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalsHTML);
 
-    if (window.supabase) {
-        FriendsManager.init();
+        if (window.supabase) {
+            FriendsManager.init();
+        } else {
+            // Wait for Supabase if not loaded yet
+            let attempts = 0;
+            const checkSupa = setInterval(() => {
+                attempts++;
+                if (window.supabase) {
+                    clearInterval(checkSupa);
+                    FriendsManager.init();
+                } else if (attempts > 50) {
+                    clearInterval(checkSupa);
+                    console.error("FriendsManager: Supabase failed to load after 5 seconds.");
+                }
+            }, 100);
+        }
     }
-});
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
