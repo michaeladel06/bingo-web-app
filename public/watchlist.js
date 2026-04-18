@@ -149,7 +149,21 @@ async function renderWatchlist() {
 
     // Stats bar
     if (statsEl) {
-        const watchedMins = parseInt(localStorage.getItem("totalWatchedMinutes") || "0");
+        // Query true tracked watch minutes from Supabase
+        const { data: { user } } = await window.supabase.auth.getUser();
+        let watchedMins = parseInt(localStorage.getItem("totalWatchedMinutes") || "0");
+        
+        if (user) {
+            const { data: profile } = await window.supabase
+                .from('profiles')
+                .select('watch_time_minutes')
+                .eq('id', user.id)
+                .single();
+            if (profile && profile.watch_time_minutes !== undefined) {
+                watchedMins = Math.max(watchedMins, profile.watch_time_minutes);
+            }
+        }
+
         const h = Math.floor(watchedMins / 60);
         const m = watchedMins % 60;
         const watchStr = h > 0 ? `${h}h${m > 0 ? ' '+m+'m' : ''}` : `${m}m`;

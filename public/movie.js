@@ -241,9 +241,14 @@ let watchTimer = null;
 
 function trackWatchTime() {
     if (watchTimer) clearInterval(watchTimer);
-    watchTimer = setInterval(() => {
+    watchTimer = setInterval(async () => {
         let mins = parseInt(localStorage.getItem("totalWatchedMinutes") || "0");
         localStorage.setItem("totalWatchedMinutes", mins + 1);
+        
+        // Also sync to global cloud profile securely
+        if (window.supabase) {
+            await window.supabase.rpc('increment_watch_time');
+        }
     }, 60000); // Check every minute
 }
 
