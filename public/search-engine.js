@@ -20,21 +20,37 @@
   let topMoviesCache = null;
   let activeFilter = 'all'; // 'all' | 'movie' | 'tv'
 
-  // ── Filter tabs HTML ───────────────────────────────────────────────────────
-  function filterTabsHtml() {
-    return `<div class="search-filter-tabs">
-      <button class="search-filter-tab ${activeFilter === 'all'   ? 'active' : ''}" onclick="window.__searchSetFilter('all')">✦ All</button>
-      <button class="search-filter-tab ${activeFilter === 'movie' ? 'active' : ''}" onclick="window.__searchSetFilter('movie')">🎬 Movies</button>
-      <button class="search-filter-tab ${activeFilter === 'tv'    ? 'active' : ''}" onclick="window.__searchSetFilter('tv')">📺 Series</button>
-    </div>`;
+  // ── Ensure DOM Structure ───────────────────────────────────────────────────
+  function ensureStructure(el) {
+    if (!el.querySelector('.search-filter-tabs')) {
+      el.innerHTML = `
+        <div class="search-filter-tabs">
+          <button class="search-filter-tab active" onmousedown="event.preventDefault()" onclick="window.__searchSetFilter('all')">✦ All</button>
+          <button class="search-filter-tab" onmousedown="event.preventDefault()" onclick="window.__searchSetFilter('movie')">🎬 Movies</button>
+          <button class="search-filter-tab" onmousedown="event.preventDefault()" onclick="window.__searchSetFilter('tv')">📺 Series</button>
+        </div>
+        <div class="search-results-list" id="se-list"></div>
+      `;
+    }
+    
+    // Update active tab visuals instantly without tearing down DOM
+    const tabs = el.querySelectorAll('.search-filter-tab');
+    tabs[0].classList.toggle('active', activeFilter === 'all');
+    tabs[1].classList.toggle('active', activeFilter === 'movie');
+    tabs[2].classList.toggle('active', activeFilter === 'tv');
   }
 
   // ── Set filter and refresh ─────────────────────────────────────────────────
   window.__searchSetFilter = function (type) {
     activeFilter = type;
-    const q = document.getElementById('searchInput')?.value?.trim();
+    const input = document.getElementById('searchInput');
+    const q = input?.value?.trim();
     const el = document.getElementById('searchSuggestions');
     if (!el) return;
+    
+    ensureStructure(el);
+    if (input) input.focus();
+
     if (q) {
       if (cache[q]) renderSuggestions(cache[q], q, el);
       else window.handleSearchInput();
@@ -66,13 +82,15 @@
     } catch (e) { return { movies: [], tv: [] }; }
   }
 
-  // ── Show trending panel ────────────────────────────────────────────────────
   async function showTrending(el, force = false) {
     const q = document.getElementById('searchInput')?.value?.trim();
     if (q && !force) return;
 
+    ensureStructure(el);
+    const listEl = el.querySelector('#se-list');
+
     if (!topMoviesCache) {
-      el.innerHTML = filterTabsHtml() + `<div class="suggestion-loading"><span class="spinner"></span> Loading...</div>`;
+      listEl.innerHTML = `<div class="suggestion-loading"><span class="spinner"></span> Loading...</div>`;
       el.style.display = 'block';
     }
 
@@ -80,7 +98,7 @@
     const stillEmpty = !document.getElementById('searchInput')?.value?.trim();
     if (!stillEmpty && !force) return;
 
-    let html = filterTabsHtml();
+    let html = '';
 
     if (activeFilter === 'all') {
       if (movies.length) html += `<div class="suggestion-section-label">🎬 Top Movies</div>` + movies.slice(0, 4).map(suggestionCard).join('');
@@ -91,7 +109,7 @@
       html += `<div class="suggestion-section-label">📺 Top Rated Series</div>` + (tv.length ? tv.map(suggestionCard).join('') : '<div class="suggestion-section-label">Nothing to show</div>');
     }
 
-    el.innerHTML = html;
+    listEl.innerHTML = html;
     el.style.display = 'block';
   }
 
@@ -129,7 +147,10 @@
     if (!q) { showTrending(el); return; }
     if (cache[q]) { renderSuggestions(cache[q], q, el); return; }
 
-    el.innerHTML = filterTabsHtml() + `
+    ensureStructure(el);
+    const listEl = el.querySelector('#se-list');
+
+    listEl.innerHTML = `
       <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text-dim);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <div class="suggestion-info"><div class="suggestion-title">Search for "<strong>${q}</strong>"</div></div>
@@ -196,8 +217,10 @@
     if (!input.value.trim()) showTrending(el);
   };
 
-  // ── Render suggestion list ─────────────────────────────────────────────────
   function renderSuggestions(list, q, el) {
+    ensureStructure(el);
+    const listEl = el.querySelector('#se-list');
+
     const directSearch = `
       <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text-dim);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -212,8 +235,7 @@
     filteredList = filteredList.slice(0, 8);
 
     if (!filteredList || filteredList.length === 0) {
-      el.innerHTML = filterTabsHtml() + directSearch +
-        `<div class="suggestion-section-label">No results found for "${q}"</div>`;
+      listEl.innerHTML = directSearch + `<div class="suggestion-section-label">No results found for "${q}"</div>`;
       el.style.display = 'block';
       return;
     }
@@ -221,11 +243,11 @@
     const top = filteredList.filter(m => (m.rating || 0) >= 7).slice(0, 4);
     const rest = filteredList.filter(m => !top.includes(m));
 
-    let html = filterTabsHtml() + directSearch;
+    let html = directSearch;
     if (top.length)  html += `<div class="suggestion-section-label">⭐ Top Matches</div>` + top.map(suggestionCard).join('');
     if (rest.length) html += `<div class="suggestion-section-label" style="margin-top:4px">More Results</div>` + rest.map(suggestionCard).join('');
 
-    el.innerHTML = html;
+    listEl.innerHTML = html;
     el.style.display = 'block';
   }
 
