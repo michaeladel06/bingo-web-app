@@ -50,7 +50,7 @@ async function loadDashboardData() {
         const { data: profiles, error: profileErr } = await window.supabase
             .from('profiles')
             .select('*')
-            .order('created_at', { ascending: false })
+            .order('updated_at', { ascending: false })
             .limit(10);
             
         if (!profileErr && profiles) {
@@ -58,7 +58,11 @@ async function loadDashboardData() {
             tbody.innerHTML = '';
             profiles.forEach(p => {
                 const tr = document.createElement('tr');
-                const wCount = p.watchlist ? p.watchlist.length : 0;
+                const wMins = p.watch_time_minutes || 0;
+                const h = Math.floor(wMins / 60);
+                const m = wMins % 60;
+                const watchStr = h > 0 ? `${h}h ${m}m` : `${m}m`;
+                
                 tr.innerHTML = `
                     <td>
                         <div style="display: flex; align-items: center; gap: 10px;">
@@ -67,7 +71,7 @@ async function loadDashboardData() {
                         </div>
                     </td>
                     <td style="color: var(--text-dim);">${p.friend_code || 'N/A'}</td>
-                    <td>${wCount} saved</td>
+                    <td>${watchStr}</td>
                 `;
                 tbody.appendChild(tr);
             });
