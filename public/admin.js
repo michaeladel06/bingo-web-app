@@ -74,12 +74,18 @@ async function loadDashboardData() {
             document.getElementById('stat-online').textContent = '0';
         }
 
-        // 4. Mock App Downloads Counter (Simulated growth based on timestamp)
-        // In a real app this would query a marketing database/server logs.
-        const originDate = new Date('2025-01-01').getTime();
-        const now = Date.now();
-        const daysSince = Math.floor((now - originDate) / (1000 * 60 * 60 * 24));
-        document.getElementById('stat-downloads').textContent = `${(5420 + (daysSince * 12)).toLocaleString()}`;
+        // 4. Real App Downloads Counter
+        const { data: statsData, error: statsErr } = await window.supabase
+            .from('app_statistics')
+            .select('downloads')
+            .eq('id', 1)
+            .single();
+            
+        if (!statsErr && statsData) {
+            document.getElementById('stat-downloads').textContent = statsData.downloads.toLocaleString();
+        } else {
+            document.getElementById('stat-downloads').textContent = '0';
+        }
 
     } catch (err) {
         console.error("Dashboard Load Error:", err);
