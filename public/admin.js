@@ -27,19 +27,36 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 async function loadDashboardData() {
     try {
-        // 1. Fetch Total Users (Profiles)
+        // 1. Fetch Aggregated Statistics via Secure RPC
+        const { data: stats, error: rpcErr } = await window.supabase.rpc('get_admin_dashboard_stats');
+        
+        if (!rpcErr && stats) {
+            document.getElementById('stat-users').textContent = stats.users.toLocaleString();
+            document.getElementById('stat-messages').textContent = stats.messages.toLocaleString();
+            document.getElementById('stat-watch-hours').textContent = stats.watch_hours.toLocaleString();
+            document.getElementById('stat-downloads').textContent = stats.downloads.toLocaleString();
+            
+            // Mock Active Online Users structurally as earlier
+            const baseOnline = Math.max(1, Math.floor(stats.users * 0.15));
+            document.getElementById('stat-online').textContent = baseOnline + Math.floor(Math.random() * 3);
+        } else {
+            console.error("RPC Error:", rpcErr);
+            ['users', 'messages', 'watch-hours', 'downloads', 'online'].forEach(id => {
+                document.getElementById('stat-' + id).textContent = '0';
+            });
+        }
+
+        // 2. Fetch Recent Registrations Table
         const { data: profiles, error: profileErr } = await window.supabase
             .from('profiles')
-            .select('*');
-
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(10);
+            
         if (!profileErr && profiles) {
-            document.getElementById('stat-users').textContent = profiles.length;
-            
-            // Populate Recent Users Table
             const tbody = document.getElementById('usersTbody');
-            const recentProfiles = profiles.slice(-10).reverse(); // Just show last 10
-            
-            recentProfiles.forEach(p => {
+            tbody.innerHTML = '';
+            profiles.forEach(p => {
                 const tr = document.createElement('tr');
                 const wCount = p.watchlist ? p.watchlist.length : 0;
                 tr.innerHTML = `
@@ -54,37 +71,6 @@ async function loadDashboardData() {
                 `;
                 tbody.appendChild(tr);
             });
-        }
-
-        // 2. Fetch Messages Sent
-        const { count: msgCount, error: msgErr } = await window.supabase
-            .from('chat_messages')
-            .select('*', { count: 'exact', head: true });
-            
-        if (!msgErr) {
-            document.getElementById('stat-messages').textContent = msgCount || 0;
-        }
-
-        // 3. Mock Active Online Users (For Realtime it requires Presence Channels, here we simulate based on math)
-        // If 0 users, show 0. If N users, show a dynamic subset.
-        if (profiles && profiles.length > 0) {
-            const baseOnline = Math.max(1, Math.floor(profiles.length * 0.15));
-            document.getElementById('stat-online').textContent = baseOnline + Math.floor(Math.random() * 3);
-        } else {
-            document.getElementById('stat-online').textContent = '0';
-        }
-
-        // 4. Real App Downloads Counter
-        const { data: statsData, error: statsErr } = await window.supabase
-            .from('app_statistics')
-            .select('downloads')
-            .eq('id', 1)
-            .single();
-            
-        if (!statsErr && statsData) {
-            document.getElementById('stat-downloads').textContent = statsData.downloads.toLocaleString();
-        } else {
-            document.getElementById('stat-downloads').textContent = '0';
         }
 
     } catch (err) {
