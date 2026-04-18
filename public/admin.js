@@ -1,5 +1,5 @@
 // CONFIG: Set your admin email here!
-const ADMIN_EMAIL = "admin@bingo.com"; // <-- Change this to your desired admin email in Supabase
+const ADMIN_EMAIL = "elking.ma33@gmail.com"; // <-- Change this to your desired admin email in Supabase
 
 document.addEventListener("DOMContentLoaded", async () => {
     try {
