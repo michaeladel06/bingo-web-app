@@ -183,7 +183,11 @@
         const tvRaw = results[i * 2 + 1] || [];
         movies.forEach(m => {
           const key = `movie-${m.id}`;
-          if (!seen.has(key)) { seen.add(key); allMovies.push(m); }
+          if (!seen.has(key)) { 
+            seen.add(key); 
+            m.type = 'movie';
+            allMovies.push(m); 
+          }
         });
         tvRaw.forEach(r => {
           const key = `tv-${r.show.id}`;
