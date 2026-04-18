@@ -364,3 +364,4 @@ document.addEventListener("click", (e) => {
         suggestionsEl.style.display = "none";
     }
 });
+

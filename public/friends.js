@@ -424,3 +424,4 @@ window.handleClearChat = async () => { if(FriendsManager.currentChatId) await Fr
     }
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
 })();
+

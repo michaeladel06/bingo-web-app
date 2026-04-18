@@ -217,61 +217,6 @@ async function clearWatchlist() {
     }
 }
 
-// ===== SEARCH =====
-async function handleSearchInput() {
-    clearTimeout(searchDebounce);
-    const q = document.getElementById("searchInput").value.trim();
-    const suggestionsEl = document.getElementById("searchSuggestions");
-    if (q.length < 2) { if (suggestionsEl) suggestionsEl.style.display = "none"; return; }
-    if (searchCache[q]) { renderSuggestions(searchCache[q]); return; }
-
-    searchDebounce = setTimeout(async () => {
-        if (searchController) searchController.abort();
-        searchController = new AbortController();
-        try {
-            const [movies, tvResults] = await Promise.all([
-                fetch(`${API}/suggestions?q=${encodeURIComponent(q)}`, { signal: searchController.signal }).then(r => r.ok ? r.json() : []),
-                fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`, { signal: searchController.signal }).then(r => r.ok ? r.json() : [])
-            ]);
-            const tvshows = tvResults.slice(0, 3).map(res => ({
-                id: res.show.id, title: res.show.name,
-                year: res.show.premiered ? res.show.premiered.split("-")[0] : "N/A",
-                rating: res.show.rating?.average || 0, type: "tv"
-            }));
-            const combined = [...(movies || []).slice(0, 3).map(m => ({ ...m, type: 'movie' })), ...tvshows];
-            searchCache[q] = combined;
-            renderSuggestions(combined);
-        } catch (err) {
-            if (err.name !== "AbortError") console.error("Search error:", err);
-        }
-    }, 300);
-}
-
-function renderSuggestions(list) {
-    const el = document.getElementById("searchSuggestions");
-    const q = document.getElementById("searchInput").value.trim();
-    if (!q) { el.style.display = "none"; return; }
-    const directSearchHtml = `
-        <div class="search-suggestion" onclick="window.location.href='search.html?q=${encodeURIComponent(q)}'">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-dim);flex-shrink:0;">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-            </svg>
-            <div class="suggestion-info"><div class="suggestion-title">Search for "${q}"</div></div>
-        </div>`;
-    if (!list || list.length === 0) { el.innerHTML = directSearchHtml; el.style.display = "block"; return; }
-    const listHtml = list.sort((a, b) => (b.rating || 0) - (a.rating || 0)).map(m => {
-        const url = m.type === "tv" ? `series.html?id=${m.id}` : `movie.html?id=${m.id}`;
-        return `<div class="search-suggestion" onclick="window.location.href='${url}'">
-            <div class="suggestion-info">
-                <div class="suggestion-title">${m.title}</div>
-                <span class="suggestion-meta">${m.year}${m.type === 'tv' ? ' • Series' : ' • Movie'}${m.rating ? ' • IMDb ' + m.rating : ''}</span>
-            </div>
-        </div>`;
-    }).join("");
-    el.innerHTML = directSearchHtml + listHtml;
-    el.style.display = "block";
-}
-
 function doSearch() {
     const q = document.getElementById("searchInput").value.trim();
     if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
@@ -288,4 +233,5 @@ document.addEventListener("click", (e) => {
     const suggestionsEl = document.getElementById("searchSuggestions");
     if (suggestionsEl && !e.target.closest(".search-bar-wrap")) suggestionsEl.style.display = "none";
 });
+
 

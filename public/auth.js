@@ -284,3 +284,4 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.getElementById('SignUpForm')) initSignUp();
 });
 
+
