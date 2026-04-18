@@ -102,6 +102,8 @@ const SettingsController = {
 
     fillForm() {
         document.getElementById('displayNameInput').value = this.profile.first_name || '';
+        const fcInput = document.getElementById('friendCodeInput');
+        if (fcInput) fcInput.value = this.profile.friend_code || '';
         document.getElementById('avatarUrlInput').value = this.profile.avatar_url || '';
         document.getElementById('settingsAvatarPreview').src = this.profile.avatar_url || this.presets[0];
         

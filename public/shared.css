@@ -468,7 +468,7 @@ html.init-collapsed .nav-item {
   border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
-  padding: 8px 8px 10px;
+  padding: 0 8px 10px;
   display: none;
   z-index: 1000;
   animation: dropdownFade 0.3s ease;
@@ -480,14 +480,14 @@ html.init-collapsed .nav-item {
 .search-filter-tabs {
   display: flex;
   gap: 6px;
-  padding: 4px 4px 8px;
+  padding: 12px 4px 8px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 4px;
   position: sticky;
   top: 0;
   background: var(--overlay-bg);
   backdrop-filter: blur(20px);
-  z-index: 2;
+  z-index: 10;
   border-radius: 12px 12px 0 0;
 }
 

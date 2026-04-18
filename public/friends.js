@@ -135,9 +135,22 @@ const FriendsManager = {
         localStorage.setItem(`bingo_social_${this.user.id}`, JSON.stringify(this.socialActivity));
     },
 
+    generateFriendCode() {
+        return Math.random().toString(36).substring(2, 8).toUpperCase();
+    },
+
     async loadProfile() {
         const { data } = await window.supabase.from('profiles').select('*').eq('id', this.user.id).maybeSingle();
-        if (data) { this.profile = data; localStorage.setItem(`bingo_profile_${this.user.id}`, JSON.stringify(this.profile)); this.updateUserUI(); }
+        if (data) { 
+            this.profile = data; 
+            if (!this.profile.friend_code) {
+                const code = this.generateFriendCode();
+                await window.supabase.from('profiles').update({ friend_code: code }).eq('id', this.user.id);
+                this.profile.friend_code = code;
+            }
+            localStorage.setItem(`bingo_profile_${this.user.id}`, JSON.stringify(this.profile)); 
+            this.updateUserUI(); 
+        }
     },
 
     async loadAllFriendships() {
@@ -336,7 +349,18 @@ const FriendsManager = {
         this.showToast("Chat cleared for you");
     },
 
-    async searchUsers(q) { if (!q || q.length < 2 || !this.user) return []; const { data } = await window.supabase.from('profiles').select('*').ilike('first_name', `%${q}%`).neq('id', this.user.id).limit(5); return data || []; },
+    async searchUsers(q) { 
+        if (!q || q.length < 2 || !this.user) return []; 
+        q = q.trim();
+        let query = window.supabase.from('profiles').select('*');
+        if (q.length === 6) {
+            query = query.or(`first_name.ilike.%${q}%,friend_code.eq.${q.toUpperCase()}`);
+        } else {
+            query = query.ilike('first_name', `%${q}%`);
+        }
+        const { data } = await query.neq('id', this.user.id).limit(5); 
+        return data || []; 
+    },
 
     getFriendshipStatus(oid) { const f = this.allFriendships.find(f => f.user_id === oid || f.friend_id === oid); if (!f) return null; if (f.status === 'accepted') return 'friend'; return f.user_id === this.user.id ? 'sent' : 'received'; },
 

@@ -35,7 +35,10 @@
     const q = document.getElementById('searchInput')?.value?.trim();
     const el = document.getElementById('searchSuggestions');
     if (!el) return;
-    if (q) { delete cache[q]; window.handleSearchInput(); }
+    if (q) {
+      if (cache[q]) renderSuggestions(cache[q], q, el);
+      else window.handleSearchInput();
+    }
     else showTrending(el, true);
   };
 
@@ -68,8 +71,10 @@
     const q = document.getElementById('searchInput')?.value?.trim();
     if (q && !force) return;
 
-    el.innerHTML = filterTabsHtml() + `<div class="suggestion-loading"><span class="spinner"></span> Loading...</div>`;
-    el.style.display = 'block';
+    if (!topMoviesCache) {
+      el.innerHTML = filterTabsHtml() + `<div class="suggestion-loading"><span class="spinner"></span> Loading...</div>`;
+      el.style.display = 'block';
+    }
 
     const { movies, tv } = await preloadTopContent();
     const stillEmpty = !document.getElementById('searchInput')?.value?.trim();
@@ -139,11 +144,11 @@
     try {
       const queries = getSearchQueries(q);
 
-      const fetchMovies = (term) => activeFilter === 'tv' ? Promise.resolve([]) :
+      const fetchMovies = (term) => 
         fetch(`${API}/suggestions?q=${encodeURIComponent(term)}`, { signal: controller.signal })
           .then(r => r.ok ? r.json() : []).catch(() => []);
 
-      const fetchTV = (term) => activeFilter === 'movie' ? Promise.resolve([]) :
+      const fetchTV = (term) => 
         fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(term)}`, { signal: controller.signal })
           .then(r => r.ok ? r.json() : []).catch(() => []);
 
@@ -174,8 +179,7 @@
       // No slice before filter — use full pool so e.g. "game o" finds "Game of Thrones"
       const combined = [...allMovies, ...allTV]
         .filter(m => matchesPrefixWords(m.title, q))
-        .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-        .slice(0, 8);
+        .sort((a, b) => (b.rating || 0) - (a.rating || 0));
 
       cache[q] = combined;
       renderSuggestions(combined, q, el);
@@ -201,15 +205,21 @@
       </div>
     `;
 
-    if (!list || list.length === 0) {
+    let filteredList = list;
+    if (activeFilter === 'movie') filteredList = list.filter(m => m.type === 'movie');
+    else if (activeFilter === 'tv') filteredList = list.filter(m => m.type === 'tv');
+    
+    filteredList = filteredList.slice(0, 8);
+
+    if (!filteredList || filteredList.length === 0) {
       el.innerHTML = filterTabsHtml() + directSearch +
         `<div class="suggestion-section-label">No results found for "${q}"</div>`;
       el.style.display = 'block';
       return;
     }
 
-    const top = list.filter(m => (m.rating || 0) >= 7).slice(0, 4);
-    const rest = list.filter(m => !top.includes(m));
+    const top = filteredList.filter(m => (m.rating || 0) >= 7).slice(0, 4);
+    const rest = filteredList.filter(m => !top.includes(m));
 
     let html = filterTabsHtml() + directSearch;
     if (top.length)  html += `<div class="suggestion-section-label">⭐ Top Matches</div>` + top.map(suggestionCard).join('');

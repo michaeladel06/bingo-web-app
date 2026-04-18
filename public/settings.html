@@ -455,6 +455,14 @@
                             <input type="text" id="displayNameInput" class="settings-input skeleton skeleton-text" placeholder="Your name">
                         </div>
 
+                        <div class="input-group">
+                            <label class="skeleton skeleton-text" style="width:100px; height:1em; border-radius:4px; display:inline-block;">Friend Code</label>
+                            <div style="display:flex; gap:12px;">
+                                <input type="text" id="friendCodeInput" class="settings-input skeleton skeleton-text" placeholder="Loading..." readonly style="width: 140px; text-align: center; letter-spacing: 2px; font-weight: 700; color: var(--primary); background: rgba(226, 18, 33, 0.05); cursor: pointer;" onclick="navigator.clipboard.writeText(this.value); window.FriendsManager.showToast('Friend Code copied!');" title="Click to copy">
+                                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: auto; margin-bottom: auto; line-height: 1.4;">Share this 6-character code with your friends so they can add you.</p>
+                            </div>
+                        </div>
+
                         <button id="saveProfileBtn" class="save-btn skeleton skeleton-text" onclick="updateProfile()">
                             <svg class="skel-icon" style="opacity:0;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                             Save Changes
